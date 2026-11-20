@@ -40,7 +40,7 @@ export const roleMenuScopeRouteOptions = {
   schema: {
     tags: ["系统角色"],
     summary: "获取角色可分配的菜单",
-    description: "按当前登录人返回角色表单可选的菜单树（list）、真正可勾选的菜单 ID（assignable）以及能否设置「可下放」（can_transmit）",
+    description: "按当前登录人返回角色表单可选的菜单树（list）和真正可勾选的菜单 ID（assignable）",
     response: {
       200: responseSchema(roleMenuScopeSchema),
       ...roleErrorResponses,
@@ -53,7 +53,7 @@ export const roleCreateRouteOptions = {
   schema: {
     tags: ["系统角色"],
     summary: "新增角色",
-    description: "创建角色并配置菜单集合；menus_id 会自动补齐上级菜单，已禁用的菜单不能新分配；transmit_menus_id 标记其中哪些允许再下放（仅超管可设）",
+    description: "创建角色并配置菜单集合；menus_id 会自动补齐上级菜单，已禁用的菜单不能新分配",
     body: createRoleBodySchema,
     response: {
       200: responseSchema(roleItemSchema),
@@ -67,7 +67,7 @@ export const roleUpdateRouteOptions = {
   schema: {
     tags: ["系统角色"],
     summary: "编辑角色",
-    description: "整行编辑：名称 / 描述 / 菜单集合 / 可下放集合 / 启停。menus_id 按全量覆盖，减掉的菜单会同步清理用户的对应授权，可下放标记同步到 permissions",
+    description: "整行编辑：名称 / 描述 / 菜单集合 / 启停。menus_id 按全量覆盖，减掉的菜单会同步清理用户的对应授权",
     body: updateRoleBodySchema,
     response: {
       200: responseSchema(roleItemSchema),

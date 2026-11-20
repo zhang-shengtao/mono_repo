@@ -26,16 +26,6 @@ interface RoleContext {
   menus_id: number[];
 }
 
-interface RoleMenuValue {
-  menus_id: number;
-  is_transmit: boolean;
-}
-
-interface RoleMenuSet {
-  menus: number[];
-  transmit: number[];
-}
-
 export default class RoleService {
   constructor(private readonly fastify: FastifyInstance) {}
 
@@ -59,7 +49,7 @@ export default class RoleService {
       .orderBy(asc(roles.roles_id));
 
     const [menuRows, assignedRows] = await Promise.all([
-      this.fastify.db.select({ roles_id: roleMenus.roles_id, menus_id: roleMenus.menus_id, is_transmit: roleMenus.is_transmit }).from(roleMenus),
+      this.fastify.db.select({ roles_id: roleMenus.roles_id, menus_id: roleMenus.menus_id }).from(roleMenus),
       this.fastify.db.select({ roles_id: permissions.roles_id, user_id: permissions.user_id }).from(permissions),
     ]);
 
@@ -71,8 +61,7 @@ export default class RoleService {
         const menuSet = menusByRole.get(row.roles_id);
         return {
           ...row,
-          menus_id: menuSet?.menus ?? [],
-          transmit_menus_id: menuSet?.transmit ?? [],
+          menus_id: menuSet ?? [],
           user_count: usersByRole.get(row.roles_id)?.size ?? 0,
         };
       }),
@@ -96,7 +85,7 @@ export default class RoleService {
         .returning({ roles_id: roles.roles_id });
 
       if (values.menus.length > 0) {
-        await tx.insert(roleMenus).values(values.menus.map((item) => ({ roles_id: row.roles_id, ...item })));
+        await tx.insert(roleMenus).values(values.menus.map((menus_id) => ({ roles_id: row.roles_id, menus_id })));
       }
 
       return row;
@@ -109,8 +98,7 @@ export default class RoleService {
     const current = await this.findOrFail(body.roles_id, operator);
     const currentMenus = await this.menuIdsOf(current.roles_id);
     const values = await this.normalize(body, { ...current, menus_id: currentMenus }, operator);
-    const menus_id = values.menus.map((item) => item.menus_id);
-    const transmit = values.menus.filter((item) => item.is_transmit).map((item) => item.menus_id);
+    const menus_id = values.menus;
 
     await this.fastify.db.transaction(async (tx) => {
       await tx
@@ -125,28 +113,20 @@ export default class RoleService {
 
       await tx.delete(roleMenus).where(eq(roleMenus.roles_id, current.roles_id));
       if (values.menus.length > 0) {
-        await tx.insert(roleMenus).values(values.menus.map((item) => ({ roles_id: current.roles_id, ...item })));
+        await tx.insert(roleMenus).values(values.menus.map((menus_id) => ({ roles_id: current.roles_id, menus_id })));
       }
 
       await tx
         .delete(permissions)
         .where(menus_id.length > 0 ? and(eq(permissions.roles_id, current.roles_id), notInArray(permissions.menus_id, menus_id)) : eq(permissions.roles_id, current.roles_id));
 
-      await this.grantAddedMenus(tx, current.roles_id, menus_id, new Set(transmit), operator);
-
-      await tx.update(permissions).set({ is_transmit: false, updated_by: operator.user_id }).where(eq(permissions.roles_id, current.roles_id));
-      if (transmit.length > 0) {
-        await tx
-          .update(permissions)
-          .set({ is_transmit: true, updated_by: operator.user_id })
-          .where(and(eq(permissions.roles_id, current.roles_id), inArray(permissions.menus_id, transmit)));
-      }
+      await this.grantAddedMenus(tx, current.roles_id, menus_id, operator);
     });
 
     return this.detail(current.roles_id);
   }
 
-  private async grantAddedMenus(tx: Parameters<Parameters<FastifyInstance["db"]["transaction"]>[0]>[0], roles_id: number, menus_id: number[], transmit: Set<number>, operator: AdminUser) {
+  private async grantAddedMenus(tx: Parameters<Parameters<FastifyInstance["db"]["transaction"]>[0]>[0], roles_id: number, menus_id: number[], operator: AdminUser) {
     if (menus_id.length === 0) return;
 
     const holders = await tx.select({ user_id: permissions.user_id }).from(permissions).where(eq(permissions.roles_id, roles_id));
@@ -163,7 +143,7 @@ export default class RoleService {
           user_id,
           menus_id: menus,
           roles_id,
-          is_transmit: transmit.has(menus),
+          is_transmit: false,
           is_disabled: false,
           created_by: operator.user_id,
           updated_by: operator.user_id,
@@ -193,12 +173,11 @@ export default class RoleService {
     const [row] = await this.fastify.db.select(roleColumns).from(roles).leftJoin(adminUser, eq(roles.created_by, adminUser.user_id)).where(eq(roles.roles_id, roles_id)).limit(1);
     if (!row) throw new AppError(BusinessCode.NOT_FOUND, "角色不存在，请刷新后重试");
 
-    const [menuSet, assigned] = await Promise.all([this.menuSetOf(roles_id), this.fastify.db.select({ user_id: permissions.user_id }).from(permissions).where(eq(permissions.roles_id, roles_id))]);
+    const [menus_id, assigned] = await Promise.all([this.menuIdsOf(roles_id), this.fastify.db.select({ user_id: permissions.user_id }).from(permissions).where(eq(permissions.roles_id, roles_id))]);
 
     return {
       ...row,
-      menus_id: menuSet.menus,
-      transmit_menus_id: menuSet.transmit,
+      menus_id,
       user_count: new Set(assigned.map((item) => item.user_id)).size,
     };
   }
@@ -216,14 +195,12 @@ export default class RoleService {
     if (duplicated) throw new AppError(BusinessCode.CONFLICT, `角色名称「${name}」已存在，请换一个`);
 
     const menus_id = await this.resolveMenus(body.menus_id ?? [], current?.menus_id ?? [], operator);
-    const transmit = await this.resolveTransmit(body.transmit_menus_id ?? [], menus_id, operator);
-    const transmitSet = new Set(transmit);
 
     return {
       roles_name: name,
       roles_description: body.roles_description?.trim() || null,
       is_disabled: body.is_disabled ?? false,
-      menus: menus_id.map((id): RoleMenuValue => ({ menus_id: id, is_transmit: transmitSet.has(id) })),
+      menus: menus_id,
     };
   }
 
@@ -254,31 +231,9 @@ export default class RoleService {
     return ids;
   }
 
-  private async resolveTransmit(transmit_menus_id: number[], menus_id: number[], operator: AdminUser) {
-    const allowed = new Set(menus_id);
-    const picked = [...new Set(transmit_menus_id)].filter((id) => allowed.has(id)).sort((a, b) => a - b);
-    if (operator.parent_id === 0) return picked;
-
-    const grantable = new Set(await transmittableMenuIds(this.fastify, operator.user_id));
-    return picked.filter((id) => grantable.has(id));
-  }
-
   private async menuIdsOf(roles_id: number) {
     const rows = await this.fastify.db.select({ menus_id: roleMenus.menus_id }).from(roleMenus).where(eq(roleMenus.roles_id, roles_id)).orderBy(asc(roleMenus.menus_id));
     return rows.map((row) => row.menus_id);
-  }
-
-  private async menuSetOf(roles_id: number): Promise<RoleMenuSet> {
-    const rows = await this.fastify.db
-      .select({ menus_id: roleMenus.menus_id, is_transmit: roleMenus.is_transmit })
-      .from(roleMenus)
-      .where(eq(roleMenus.roles_id, roles_id))
-      .orderBy(asc(roleMenus.menus_id));
-
-    return {
-      menus: rows.map((row) => row.menus_id),
-      transmit: rows.filter((row) => row.is_transmit).map((row) => row.menus_id),
-    };
   }
 
   private async findOrFail(roles_id: number, operator: AdminUser): Promise<RoleContext> {
@@ -289,18 +244,14 @@ export default class RoleService {
   }
 }
 
-function groupMenus(rows: { roles_id: number; menus_id: number; is_transmit: boolean }[]) {
-  const map = new Map<number, RoleMenuSet>();
+function groupMenus(rows: { roles_id: number; menus_id: number }[]) {
+  const map = new Map<number, number[]>();
   for (const row of rows) {
-    const entry = map.get(row.roles_id) ?? { menus: [], transmit: [] };
-    entry.menus.push(row.menus_id);
-    if (row.is_transmit) entry.transmit.push(row.menus_id);
-    map.set(row.roles_id, entry);
+    const menus = map.get(row.roles_id) ?? [];
+    menus.push(row.menus_id);
+    map.set(row.roles_id, menus);
   }
-  map.forEach((entry) => {
-    entry.menus.sort((a, b) => a - b);
-    entry.transmit.sort((a, b) => a - b);
-  });
+  map.forEach((menus) => menus.sort((a, b) => a - b));
   return map;
 }
 

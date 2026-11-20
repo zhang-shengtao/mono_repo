@@ -15,11 +15,8 @@ import { menuNodeSchema, type MenuNode } from "./admin-menu.js";
  * 菜单粒度而不是权限码粒度：permissions 关联的是 menus_id，权限码通过 code.bind_menu_id
  * 挂在菜单上，所以「给角色勾了某个按钮」等价于「这个角色拥有那个按钮上的权限码」。
  *
- * is_transmit（可下放）：角色上的每条菜单可以标记「持有该角色的账号能否把这条菜单再下放给下级」。
- *   role_menus.is_transmit     角色模板上的标记，由超管在角色表单里维护
- *   permissions.is_transmit    真正落到某个账号身上的标记，分配 / 保存角色时从模板同步过去
- * 下放只允许一层：超管给二级管理员勾了可下放的菜单，二级管理员只能把这些菜单分配给他的下级，
- * 但不能再继续勾「可下放」，所以这条链不会无限往下传。
+ * permissions.is_transmit（可下放）：用户实际持有的菜单授权是否允许继续分配给下级，
+ * 由用户权限分配页面单独维护，不属于角色模板。
  */
 
 /** 角色列表 / 详情的一行 */
@@ -29,8 +26,6 @@ export interface RoleItem {
   roles_description: string | null;
   is_disabled: boolean;
   menus_id: number[];
-  /** menus_id 的子集：这些菜单允许持有该角色的账号再下放给下级 */
-  transmit_menus_id: number[];
   user_count: number;
   created_by: number;
   created_by_name: string | null;
@@ -44,7 +39,6 @@ export const roleItemSchema: z.ZodType<RoleItem> = z.object({
   roles_description: z.string().nullable().describe("角色描述（备注）"),
   is_disabled: z.boolean().describe("是否禁用；禁用后该角色不再向持有它的账号提供权限"),
   menus_id: z.array(z.number().int()).describe("角色包含的菜单 ID，保存时已自动补齐上级"),
-  transmit_menus_id: z.array(z.number().int()).describe("其中允许再下放给下级的菜单 ID（menus_id 的子集）"),
   user_count: z.number().int().describe("已分配该角色的用户数"),
   created_by: z.number().int().describe("角色归属人（创建者）的用户 ID"),
   created_by_name: z.string().nullable().describe("角色归属人的昵称"),
@@ -84,7 +78,6 @@ export const roleBodySchema = z.object({
   roles_description: z.string().trim().max(255).nullish().describe("角色描述：传 null 或空串表示清空"),
   is_disabled: z.boolean().default(false).describe("是否禁用"),
   menus_id: z.array(z.number().int().positive()).default([]).describe("角色包含的菜单 ID 列表"),
-  transmit_menus_id: z.array(z.number().int().positive()).default([]).describe("其中允许再下放给下级的菜单 ID（必须是 menus_id 的子集，且只能是自己手上可下放的菜单）"),
 });
 export type RoleBody = z.infer<typeof roleBodySchema>;
 
@@ -114,8 +107,7 @@ export type RoleDeleteResult = z.infer<typeof roleDeleteResultSchema>;
  * 超管（parent_id = 0）：list 是全部菜单，assignable 是全部启用中的菜单，can_transmit = true。
  * 其他管理员：只能把自己手上 is_transmit = true 的菜单再分配出去，所以 list 只含这些菜单
  * 及其祖先链（祖先只做分组，不在 assignable 里）。
- * can_transmit 表示「手上有可下放的菜单」，即能否决定把这些菜单继续往下标可下放 —— 下放可以多级，
- * 但每一级都要上一级先给。
+ * can_transmit 表示当前管理员是否能设置下级用户的可下放权限。
  */
 export interface RoleMenuScope {
   list: MenuNode[];
@@ -126,5 +118,5 @@ export interface RoleMenuScope {
 export const roleMenuScopeSchema: z.ZodType<RoleMenuScope> = z.object({
   list: z.array(menuNodeSchema).describe("菜单树，可直接渲染成树形表格"),
   assignable: z.array(z.number().int()).describe("当前登录人可分配给角色的菜单 ID"),
-  can_transmit: z.boolean().describe("是否能设置「可下放」：手上有可下放的菜单就为 true"),
+  can_transmit: z.boolean().describe("是否能设置下级用户的可下放权限"),
 });

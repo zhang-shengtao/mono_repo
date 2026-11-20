@@ -92,7 +92,6 @@
         roles_description: row.roles_description,
         is_disabled: !enabled,
         menus_id: row.menus_id,
-        transmit_menus_id: row.transmit_menus_id,
       });
       Object.assign(row, updated);
       ElMessage.success(enabled ? "已启用" : "已禁用");
@@ -130,17 +129,15 @@
 
   const checkedMenus = ref<number[]>([]);
 
-  const transmitMenus = ref<number[]>([]);
-
   const menuParent = new Map<number, number>();
 
   const menuChildren = new Map<number, number[]>();
 
   const assignableSet = computed(() => new Set(menuScope.value?.assignable ?? []));
 
-  const canTransmit = computed(() => menuScope.value?.can_transmit ?? false);
+  const canAssignMenus = computed(() => menuScope.value?.can_transmit ?? false);
 
-  const emptyMenuTip = computed(() => (canTransmit.value ? "没有可分配的菜单，先去菜单管理里建" : "你手上没有可下放的菜单，请让上级先下放给你"));
+  const emptyMenuTip = computed(() => (canAssignMenus.value ? "没有可分配的菜单，先去菜单管理里建" : "你手上没有可下放的菜单，请让上级先下放给你"));
   const checkedCount = computed(() => checkedMenus.value.length);
 
   async function loadMenuScope() {
@@ -205,23 +202,12 @@
     return isAssignable(menus_id) || isChecked(menus_id);
   }
 
-  function isTransmit(menus_id?: number) {
-    return menus_id !== undefined && transmitMenus.value.includes(menus_id);
-  }
-
   function applyChecked(ids: number[]) {
     const next = new Set(checkedMenus.value);
     for (const id of ids) {
       if (assignableSet.value.has(id) || next.has(id)) next.add(id);
     }
     checkedMenus.value = [...next].sort((a, b) => a - b);
-
-    if (!canTransmit.value) return;
-    const transmit = new Set(transmitMenus.value);
-    for (const id of ids) {
-      if (next.has(id)) transmit.add(id);
-    }
-    transmitMenus.value = [...transmit].sort((a, b) => a - b);
   }
 
   function toggleChecked(menus_id: number, value: boolean) {
@@ -238,28 +224,16 @@
     }
 
     checkedMenus.value = checkedMenus.value.filter((id) => !removed.has(id));
-    transmitMenus.value = transmitMenus.value.filter((id) => !removed.has(id));
-  }
-
-  function toggleTransmit(menus_id: number, value: boolean) {
-    if (!value) {
-      transmitMenus.value = transmitMenus.value.filter((id) => id !== menus_id);
-      return;
-    }
-    if (!checkedMenus.value.includes(menus_id)) return;
-    if (!transmitMenus.value.includes(menus_id)) transmitMenus.value = [...transmitMenus.value, menus_id];
   }
 
   function checkAllMenus() {
     const assignable = [...assignableSet.value].sort((a, b) => a - b);
 
     checkedMenus.value = [...new Set([...checkedMenus.value, ...assignable])].sort((a, b) => a - b);
-    if (canTransmit.value) transmitMenus.value = [...assignable];
   }
 
   function clearMenus() {
     checkedMenus.value = [];
-    transmitMenus.value = [];
   }
 
   function withAncestors(ids: number[]) {
@@ -336,7 +310,6 @@
     await loadMenuScope();
 
     checkedMenus.value = [...(role?.menus_id ?? [])];
-    transmitMenus.value = [...(role?.transmit_menus_id ?? [])];
   }
 
   async function submit() {
@@ -348,7 +321,6 @@
       roles_description: form.roles_description.trim() || null,
       is_disabled: form.is_disabled,
       menus_id: withAncestors(checkedMenus.value),
-      transmit_menus_id: transmitMenus.value.filter((id) => checkedMenus.value.includes(id)),
     };
 
     submitting.value = true;
@@ -391,21 +363,21 @@
 <template>
   <div class="role-page">
     <header class="role-toolbar">
-        <el-input v-model="keyword" class="toolbar-search" clearable placeholder="角色名称 / 描述 / 归属人">
-          <template #prefix><my-icon name="Search" :size="14" /></template>
-        </el-input>
+      <el-input v-model="keyword" class="toolbar-search" clearable placeholder="角色名称 / 描述 / 归属人">
+        <template #prefix><my-icon name="Search" :size="14" /></template>
+      </el-input>
 
-        <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
+      <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
 
-        <el-button :loading="loading" @click="loadList">
-          <my-icon name="Refresh" :size="14" class="btn-icon" />
-          刷新
-        </el-button>
+      <el-button :loading="loading" @click="loadList">
+        <my-icon name="Refresh" :size="14" class="btn-icon" />
+        刷新
+      </el-button>
 
-        <el-button v-if="has('system:role:add')" type="primary" @click="openDialog(null)">
-          <my-icon name="Plus" :size="14" class="btn-icon" />
-          新增角色
-        </el-button>
+      <el-button v-if="has('system:role:add')" type="primary" @click="openDialog(null)">
+        <my-icon name="Plus" :size="14" class="btn-icon" />
+        新增角色
+      </el-button>
     </header>
 
     <my-table v-loading="loading" :data="rows" :columns="columns" row-key="roles_id" size="small" border>
@@ -498,7 +470,6 @@
                 已选
                 <b>{{ checkedCount }}</b>
                 项
-                <template v-if="canTransmit && transmitMenus.length > 0">（{{ transmitMenus.length }} 项可下放）</template>
               </span>
               <span class="menu-actions">
                 <el-button link type="primary" size="small" @click="checkAllMenus">全选</el-button>
@@ -527,28 +498,11 @@
                   <el-checkbox :model-value="isChecked(row?.menus_id)" :disabled="!canToggle(row?.menus_id)" @change="(value) => toggleChecked(row.menus_id, Boolean(value))" />
                 </template>
               </el-table-column>
-
-              <el-table-column v-if="canTransmit" width="90" align="center">
-                <template #header>
-                  <el-tooltip content="勾上后，持有该角色的下级管理员可以把这个菜单继续分配给他的下级" placement="top">
-                    <span class="th-tip">可下放</span>
-                  </el-tooltip>
-                </template>
-                <template #default="{ row }">
-                  <el-switch :model-value="isTransmit(row?.menus_id)" size="small" :disabled="!isChecked(row?.menus_id)" @change="(value) => toggleTransmit(row.menus_id, Boolean(value))" />
-                </template>
-              </el-table-column>
             </el-table>
 
             <el-empty v-if="!menuLoading && menuTree.length === 0" :description="emptyMenuTip" :image-size="64" />
           </div>
-          <p class="form-tip tree-tip">
-            {{
-              canTransmit
-                ? "勾父级会连同子级一起勾上（可下放同步打开），只勾子级会自动补上上级；勾了「可下放」的菜单，持有该角色的账号才能继续分配给他的下级。"
-                : "你手上没有可下放的菜单，暂时无法分配权限，请让上级先把菜单下放给你。"
-            }}
-          </p>
+          <p class="form-tip tree-tip">勾父级会连同子级一起勾上，只勾子级会自动补上上级。菜单是否可以继续分配，由用户权限中的可下放设置决定。</p>
         </el-form-item>
       </el-form>
 
