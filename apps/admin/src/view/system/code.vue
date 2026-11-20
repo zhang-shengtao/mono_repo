@@ -20,54 +20,48 @@
     { value: "disabled", label: "已禁用" },
   ];
 
-  const columns: TableColumn<CodeItem>[] = [
+  const scopeOptions = computed(() => [...new Set(codes.value.map((item) => item.scope))].sort((a, b) => a.localeCompare(b)));
+
+  const columns = computed<TableColumn<CodeItem>[]>(() => [
     { label: "权限码", slot: "code", width: 220 },
     { label: "名称", slot: "name", minWidth: 120 },
-    { label: "作用域", slot: "scope", width: 96 },
+    {
+      label: "作用域",
+      slot: "scope",
+      width: 112,
+      filters: scopeOptions.value.map((value) => ({ text: value, value })),
+      filterMethod: (value: string, row: CodeItem) => row.scope === value,
+    },
     { label: "备注", slot: "description", minWidth: 210 },
     { label: "绑定菜单", slot: "bind", minWidth: 140 },
     { label: "更新时间", slot: "updated", width: 132 },
-    { label: "状态", slot: "status", width: 118 },
+    {
+      label: "状态",
+      slot: "status",
+      width: 118,
+      filters: STATUS_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
+      filterMethod: (value: unknown, row: CodeItem) => (String(value) === "enabled" ? !row.is_disabled : row.is_disabled),
+    },
     { label: "操作", slot: "action", width: 96 },
-  ];
+  ]);
 
   const loading = ref(false);
   const codes = ref<CodeItem[]>([]);
   const keyword = ref("");
-  const scopeFilter = ref("");
-  const statusFilter = ref<StatusFilter>("");
   const statusBusy = reactive(new Set<string>());
 
   const rows = computed(() => {
     const kw = keyword.value.trim().toLowerCase();
     return codes.value.filter((item) => {
-      if (scopeFilter.value && item.scope !== scopeFilter.value) return false;
-      if (statusFilter.value === "enabled" && item.is_disabled) return false;
-      if (statusFilter.value === "disabled" && !item.is_disabled) return false;
       if (!kw) return true;
       return [item.code, item.name, item.description ?? "", item.bind_menu_title ?? ""].some((value) => value.toLowerCase().includes(kw));
     });
   });
 
-  const scopeOptions = computed(() => [...new Set(codes.value.map((item) => item.scope))].sort((a, b) => a.localeCompare(b)));
-
-  const stats = computed(() => {
-    const total = codes.value.length;
-    const disabled = codes.value.filter((item) => item.is_disabled).length;
-    return {
-      total,
-      disabled,
-      enabled: total - disabled,
-      bound: codes.value.filter((item) => item.bind_menu_id !== null).length,
-    };
-  });
-
-  const hasFilter = computed(() => Boolean(keyword.value.trim() || scopeFilter.value || statusFilter.value));
+  const hasFilter = computed(() => Boolean(keyword.value.trim()));
 
   function resetFilters() {
     keyword.value = "";
-    scopeFilter.value = "";
-    statusFilter.value = "";
   }
 
   async function loadList() {
@@ -175,65 +169,16 @@
 
 <template>
   <div class="code-page">
-    <header class="code-head">
-      <div>
-        <h1 class="code-title">权限码管理</h1>
-        <p class="code-desc">权限码由后端 permissions 种子维护，新增 / 改名随代码走，这里只读。</p>
-        <p class="code-desc">可维护备注、启用或禁用某个接口；禁用后持有该权限的账号会立刻失去对应接口的访问权限（超级管理员除外）。</p>
-      </div>
-
-      <div class="code-toolbar">
-        <el-input v-model="keyword" class="toolbar-search" clearable placeholder="权限码 / 名称 / 备注">
-          <template #prefix><my-icon name="Search" :size="14" /></template>
-        </el-input>
-
-        <el-select v-model="scopeFilter" class="toolbar-select" clearable placeholder="全部作用域">
-          <el-option v-for="scope in scopeOptions" :key="scope" :label="scope" :value="scope" />
-        </el-select>
-
-        <el-select v-model="statusFilter" class="toolbar-select" clearable placeholder="全部状态">
-          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-
-        <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
-
-        <el-button :loading="loading" @click="loadList">
-          <my-icon name="Refresh" :size="14" class="btn-icon" />
-          刷新
-        </el-button>
-      </div>
+    <header class="code-toolbar">
+      <el-input v-model="keyword" class="toolbar-search" clearable placeholder="权限码 / 名称 / 备注">
+        <template #prefix><my-icon name="Search" :size="14" /></template>
+      </el-input>
+      <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
+      <el-button :loading="loading" @click="loadList">
+        <my-icon name="Refresh" :size="14" class="btn-icon" />
+        刷新
+      </el-button>
     </header>
-
-    <section class="code-stats">
-      <article class="stat">
-        <div class="stat-head">
-          <my-icon name="Key" :size="14" class="stat-icon" />
-          <span class="stat-label">权限码总数</span>
-        </div>
-        <strong class="stat-value">{{ stats.total }}</strong>
-      </article>
-      <article class="stat stat--success">
-        <div class="stat-head">
-          <my-icon name="CircleCheck" :size="14" class="stat-icon" />
-          <span class="stat-label">启用中</span>
-        </div>
-        <strong class="stat-value">{{ stats.enabled }}</strong>
-      </article>
-      <article class="stat stat--danger">
-        <div class="stat-head">
-          <my-icon name="CircleClose" :size="14" class="stat-icon" />
-          <span class="stat-label">已禁用</span>
-        </div>
-        <strong class="stat-value">{{ stats.disabled }}</strong>
-      </article>
-      <article class="stat stat--primary">
-        <div class="stat-head">
-          <my-icon name="Link" :size="14" class="stat-icon" />
-          <span class="stat-label">已绑定菜单</span>
-        </div>
-        <strong class="stat-value">{{ stats.bound }}</strong>
-      </article>
-    </section>
 
     <my-table v-loading="loading" :data="rows" :columns="columns" row-key="code" size="small" border>
       <template #code="{ row }">
@@ -287,15 +232,6 @@
       </template>
     </my-table>
 
-    <footer class="code-foot">
-      <span>共 {{ stats.total }} 个权限码</span>
-      <span class="foot-dot" />
-      <span>当前筛选 {{ rows.length }} 个</span>
-      <span class="foot-dot" />
-      <span>已绑定菜单 {{ stats.bound }} 个</span>
-      <span class="foot-tip">备注与启停保存后立即生效</span>
-    </footer>
-
     <el-dialog v-model="remarkVisible" title="修改备注" width="520px" top="12vh" draggable :close-on-click-modal="false" append-to-body @closed="handleRemarkClosed">
       <div v-if="remarkRow" class="remark-head">
         <code class="code-text">{{ remarkRow.code }}</code>
@@ -322,108 +258,25 @@
     gap: 14px;
   }
 
-  .code-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
-  .code-title {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--app-text);
-  }
-
-  .code-desc {
-    max-width: 680px;
-    margin: 4px 0 0;
-    font-size: 12.5px;
-    line-height: 1.6;
-    color: var(--app-text-3);
-  }
-
   .code-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
   }
 
   .toolbar-search {
     width: 214px;
   }
 
-  .toolbar-select {
-    width: 128px;
+  .header-filter {
+    width: 100%;
   }
 
   .btn-icon {
     margin-right: 4px;
     vertical-align: -2px;
-  }
-
-  .code-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .stat {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 14px;
-    border: 1px solid var(--app-glass-border);
-    border-radius: var(--app-radius);
-    background: var(--app-glass);
-    box-shadow: var(--app-shadow-inset);
-  }
-
-  .stat-head {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-
-  .stat-icon {
-    color: var(--app-text-3);
-  }
-
-  .stat-label {
-    font-size: 12px;
-    color: var(--app-text-3);
-  }
-
-  .stat-value {
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--app-text);
-  }
-
-  .stat--success .stat-icon,
-  .stat--success .stat-value {
-    color: var(--app-success);
-  }
-
-  .stat--danger .stat-icon,
-  .stat--danger .stat-value {
-    color: var(--app-danger);
-  }
-
-  .stat--primary .stat-icon,
-  .stat--primary .stat-value {
-    color: var(--app-primary);
-  }
-
-  @media (max-width: 1100px) {
-    .code-stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   .code-text {
@@ -510,27 +363,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .code-foot {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    font-size: 12px;
-    color: var(--app-text-3);
-  }
-
-  .foot-dot {
-    width: 3px;
-    height: 3px;
-    background-color: var(--app-text-3);
-    border-radius: var(--app-radius-pill);
-    opacity: 0.6;
-  }
-
-  .foot-tip {
-    margin-left: auto;
-  }
-
   .remark-head {
     display: flex;
     flex-wrap: wrap;
@@ -550,11 +382,5 @@
     font-size: 12px;
     line-height: 1.6;
     color: var(--app-text-3);
-  }
-
-  @media (max-width: 720px) {
-    .foot-tip {
-      margin-left: 0;
-    }
   }
 </style>

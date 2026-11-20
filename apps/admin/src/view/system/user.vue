@@ -34,7 +34,7 @@
     { label: "账号", slot: "account", minWidth: 150 },
     { label: "昵称", slot: "nickname", minWidth: 130 },
     ...(isSuperAdmin.value ? [{ label: "上级", slot: "parent", minWidth: 120 } as TableColumn<UserItem>] : []),
-    { label: "状态", slot: "status", width: 118 },
+    { label: "状态", slot: "status", header: "statusHeader", width: 118 },
     { label: "角色", slot: "roles", minWidth: 190 },
     { label: "权限", slot: "menus", width: 90, align: "center" },
     { label: "备注", slot: "remark", minWidth: 160 },
@@ -520,21 +520,10 @@
 
 <template>
   <div class="user-page">
-    <header class="user-head">
-      <div>
-        <h1 class="user-title">用户管理</h1>
-        <p class="user-desc">{{ isSuperAdmin ? "这里是全部账号：账号、启停、角色与菜单权限都在这一页维护。" : "这里只有你的直属下级：账号、启停、角色与菜单权限都在这一页维护。" }}</p>
-        <p class="user-desc">分配权限时先选角色，再从角色带的菜单里勾选；勾了「可下放」的菜单，该用户才能继续分配给他的下级。</p>
-      </div>
-
-      <div class="user-toolbar">
+    <header class="user-toolbar">
         <el-input v-model="keyword" class="toolbar-search" clearable placeholder="账号 / 昵称 / 备注">
           <template #prefix><my-icon name="Search" :size="14" /></template>
         </el-input>
-
-        <el-select v-model="statusFilter" class="toolbar-select" clearable placeholder="全部状态">
-          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
 
         <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
 
@@ -547,7 +536,6 @@
           <my-icon name="Plus" :size="14" class="btn-icon" />
           新增用户
         </el-button>
-      </div>
     </header>
 
     <my-table v-loading="loading" :data="rows" :columns="columns" row-key="user_id" size="small" border>
@@ -574,6 +562,12 @@
           />
           <span class="status-text" :class="{ 'is-off': row.status === 'disabled' }">{{ statusText(row.status) }}</span>
         </span>
+      </template>
+
+      <template #statusHeader>
+        <el-select v-model="statusFilter" class="header-filter" clearable size="small" placeholder="状态">
+          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
       </template>
 
       <template #roles="{ row }">
@@ -782,8 +776,8 @@
     width: 214px;
   }
 
-  .toolbar-select {
-    width: 128px;
+  .header-filter {
+    width: 100%;
   }
 
   .btn-icon {

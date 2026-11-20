@@ -36,11 +36,11 @@
 
   const columns: TableColumn<MenuNode>[] = [
     { label: "菜单名称", prop: (option) => option.row?.meta?.title || "未命名菜单", minWidth: 200 },
-    { label: "类型", slot: "type", width: 80, align: "center" },
+    { label: "类型", slot: "type", header: "typeHeader", width: 80, align: "center" },
     { label: "路由", prop: (option) => option.row?.meta?.path || "-" },
     { label: "权限码", slot: "permission", minWidth: 200 },
     { label: "排序", prop: "sort", width: 80, align: "center" },
-    { label: "状态", slot: "status", width: 100, align: "center" },
+    { label: "状态", slot: "status", header: "statusHeader", width: 100, align: "center" },
     { label: "操作", slot: "action", width: 220, fixed: "right" },
   ];
 
@@ -48,22 +48,34 @@
   const rows = ref<MenuNode[]>([]);
   const keyword = ref("");
   const typeFilter = ref<MenuType | "">("");
+  const statusFilter = ref<"" | "enabled" | "disabled">("");
   const statusBusy = reactive(new Set<number>());
-  const visibleRows = computed(() => filterMenuTree(rows.value, keyword.value));
+  const visibleRows = computed(() => filterMenuTree(rows.value, keyword.value, typeFilter.value, statusFilter.value));
+  const hasFilter = computed(() => Boolean(keyword.value.trim() || typeFilter.value || statusFilter.value));
+
+  function resetFilters() {
+    keyword.value = "";
+    typeFilter.value = "";
+    statusFilter.value = "";
+  }
 
   function metaTitle(row?: { meta?: Partial<MenuMeta> | null }) {
     return row?.meta?.title || "未命名菜单";
   }
 
-  function filterMenuTree(nodes: MenuNode[], value: string): MenuNode[] {
+  function filterMenuTree(nodes: MenuNode[], value: string, type: MenuType | "", status: "" | "enabled" | "disabled"): MenuNode[] {
     const normalized = value.trim().toLowerCase();
-    if (!normalized) return nodes;
 
     return nodes.flatMap((node) => {
-      const children = node.children ? filterMenuTree(node.children, normalized) : undefined;
+      const children = node.children ? filterMenuTree(node.children, value, type, status) : undefined;
+      const typeMatches = !type || node.type === type;
+      const statusMatches = !status || (status === "enabled" ? !node.is_disabled : node.is_disabled);
       const matches = [node.meta.title ?? "", node.meta.path ?? "", node.permission ?? ""].some((field) => field.toLowerCase().includes(normalized));
-      if (!matches && !children?.length) return [];
-      return [{ ...node, ...(children ? { children } : {}) }];
+      if (!typeMatches || !statusMatches) {
+        return children?.length ? [{ ...node, children }] : [];
+      }
+      if (!normalized || matches || children?.length) return [{ ...node, ...(children ? { children } : {}) }];
+      return [];
     });
   }
 
@@ -107,7 +119,7 @@
   async function loadTree() {
     loading.value = true;
     try {
-      const result = await fetchMenuTree({ type: typeFilter.value || undefined });
+      const result = await fetchMenuTree();
       rows.value = result.list;
     } catch {
       // 请求层已统一提示
@@ -456,20 +468,12 @@
 
 <template>
   <div class="menu-page">
-    <header class="menu-head">
-      <div>
-        <h1 class="menu-title">菜单管理</h1>
-        <p class="menu-desc">目录只做分组、不绑权限；页面只存路由配置，子级只能是按钮；按钮就是权限码的绑定对象。</p>
-      </div>
-
-      <div class="menu-toolbar">
+    <header class="menu-toolbar">
         <el-input v-model="keyword" class="toolbar-search" clearable placeholder="名称 / 路径 / 权限码">
           <template #prefix><my-icon name="Search" :size="14" /></template>
         </el-input>
 
-        <el-select v-model="typeFilter" class="toolbar-type" clearable placeholder="全部类型" @change="loadTree">
-          <el-option v-for="item in TYPE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
+        <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
 
         <el-button @click="loadTree">
           <my-icon name="Refresh" :size="14" class="btn-icon" />
@@ -480,13 +484,19 @@
           <my-icon name="Plus" :size="14" class="btn-icon" />
           新增顶级菜单
         </el-button>
-      </div>
     </header>
 
     <my-table v-loading="loading" :data="visibleRows" :columns="columns" row-key="menus_id" :tree-props="{ children: 'children' }" :default-expand-all="true" size="small" border>
       <template #type="{ row }">
         <el-tag size="small" :type="typeTag(row.type)" effect="light">{{ typeLabel(row.type) }}</el-tag>
       </template>
+
+      <template #typeHeader>
+        <el-select v-model="typeFilter" class="header-filter" clearable size="small" placeholder="类型">
+          <el-option v-for="item in TYPE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </template>
+
       <template #permission="{ row }">
         <el-tooltip v-if="permissionHint(row.permission)" :content="permissionHint(row.permission)" placement="top">
           <code class="code-text">{{ row.permission }}</code>
@@ -500,6 +510,13 @@
           <el-switch :model-value="!row.is_disabled" size="small" :loading="statusBusy.has(row.menus_id)" @change="(value) => toggleStatus(row, Boolean(value))" />
           <span class="status-text">{{ row.is_disabled ? "已禁用" : "启用" }}</span>
         </span>
+      </template>
+
+      <template #statusHeader>
+        <el-select v-model="statusFilter" class="header-filter" clearable size="small" placeholder="状态">
+          <el-option label="启用" value="enabled" />
+          <el-option label="已禁用" value="disabled" />
+        </el-select>
       </template>
       <template #action="{ row }">
         <span class="action-cell">
@@ -640,8 +657,8 @@
     width: 214px;
   }
 
-  .toolbar-type {
-    width: 128px;
+  .header-filter {
+    width: 100%;
   }
 
   .btn-icon {

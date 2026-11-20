@@ -29,7 +29,7 @@
     { label: "描述", slot: "description", minWidth: 230 },
     { label: "菜单", slot: "menus", width: 96, align: "center" },
     { label: "已分配", slot: "assigned", width: 96, align: "center" },
-    { label: "状态", slot: "status", width: 118 },
+    { label: "状态", slot: "status", header: "statusHeader", width: 118 },
     { label: "归属人", slot: "owner", width: 130 },
     { label: "更新时间", slot: "updated", width: 140 },
     { label: "操作", slot: "action", width: 110, fixed: "right" },
@@ -390,21 +390,10 @@
 
 <template>
   <div class="role-page">
-    <header class="role-head">
-      <div>
-        <h1 class="role-title">角色管理</h1>
-        <p class="role-desc">角色是一份可复用的菜单权限模板：先在这里勾好菜单，再去用户管理里分配给下级账号。</p>
-        <p class="role-desc">角色与用户解耦，改一次菜单，所有持有该角色的账号同步生效；禁用或删除会让这些账号立刻失去对应权限。</p>
-      </div>
-
-      <div class="role-toolbar">
+    <header class="role-toolbar">
         <el-input v-model="keyword" class="toolbar-search" clearable placeholder="角色名称 / 描述 / 归属人">
           <template #prefix><my-icon name="Search" :size="14" /></template>
         </el-input>
-
-        <el-select v-model="statusFilter" class="toolbar-select" clearable placeholder="全部状态">
-          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
 
         <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
 
@@ -417,7 +406,6 @@
           <my-icon name="Plus" :size="14" class="btn-icon" />
           新增角色
         </el-button>
-      </div>
     </header>
 
     <my-table v-loading="loading" :data="rows" :columns="columns" row-key="roles_id" size="small" border>
@@ -456,6 +444,12 @@
           />
           <span class="status-text" :class="{ 'is-off': row.is_disabled }">{{ row.is_disabled ? "已禁用" : "启用中" }}</span>
         </span>
+      </template>
+
+      <template #statusHeader>
+        <el-select v-model="statusFilter" class="header-filter" clearable size="small" placeholder="状态">
+          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
       </template>
 
       <template #owner="{ row }">
@@ -608,8 +602,8 @@
     width: 214px;
   }
 
-  .toolbar-select {
-    width: 128px;
+  .header-filter {
+    width: 100%;
   }
 
   .btn-icon {
