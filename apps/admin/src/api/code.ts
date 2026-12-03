@@ -1,4 +1,4 @@
-import type { CodeItem, CodeListQuery, CodeListResult, UpdateCodeBody } from "@repo/shared";
+import type { CodeItem, CodeListQuery, CodeListResult, UpdateCodeBody } from "@atoms/shared";
 import { http } from "@/utils/request";
 
 export function fetchCodeList(params?: CodeListQuery) {

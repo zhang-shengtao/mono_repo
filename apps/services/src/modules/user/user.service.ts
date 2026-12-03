@@ -1,6 +1,6 @@
 import { and, asc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
-import { BusinessCode } from "@repo/shared";
-import type { CreateUserBody, RoleOption, UpdateUserBody, UserItem, UserListQuery, UserListResult, UserMenuGrant, UserPermissionBody, UserPermissionDetail, UserRole } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
+import type { CreateUserBody, RoleOption, UpdateUserBody, UserItem, UserListQuery, UserListResult, UserMenuGrant, UserPermissionBody, UserPermissionDetail, UserRole } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { menuTitleOf, resolveMenuScope, transmittableMenuIds } from "@/core/menu-scope";
 import { adminMenus } from "@/db/admin_menus";
@@ -9,7 +9,7 @@ import { permissions } from "@/db/permissions";
 import { roleMenus } from "@/db/role_menus";
 import { roles } from "@/db/roles";
 import { hashPassword } from "@/utils/password";
-import { sessionSetKey } from "@/utils/session";
+import { redisKeys } from "@/utils/redis_keys";
 
 const userColumns = {
   user_id: adminUser.user_id,
@@ -244,7 +244,7 @@ export default class UserService {
   }
 
   private async kickSessions(user_id: number) {
-    const key = sessionSetKey(user_id);
+    const key = redisKeys.adminUserSessions(user_id);
     const uids = await this.fastify.redis.smembers(key);
     if (uids.length === 0) return;
 

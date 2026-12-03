@@ -1,15 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import svgCaptcha from "svg-captcha-fixed";
-import { BusinessCode } from "@repo/shared";
-import type { AdminProfile, LoginBody } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
+import type { AdminProfile, LoginBody } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { adminUser, type AdminUser } from "@/db/admin_user";
 import type { CachedAuthUser, DecodedJwtPayload } from "@/types/auth";
 import { hashPassword, verifyPassword } from "@/utils/password";
-import { sessionSetKey } from "@/utils/session";
-
-const CAPTCHA_KEY_PREFIX = "admin:captcha:";
+import { redisKeys } from "@/utils/redis_keys";
 
 const CAPTCHA_TTL_SECONDS = 60;
 
@@ -18,18 +16,14 @@ export default class AuthService {
 
   async issueCaptcha() {
     const captcha = svgCaptcha.createMathExpr({
-      noise: 4,
-      color: true,
+      noise: 2,
       width: 140,
       height: 48,
       fontSize: 42,
-      background: "#eef2f9",
-      mathOperator: "+-",
+      background: "#ffffff00",
     });
-
     const captchaId = randomUUID();
-    await this.fastify.redis.set(`${CAPTCHA_KEY_PREFIX}${captchaId}`, captcha.text.toLowerCase(), "EX", CAPTCHA_TTL_SECONDS);
-
+    await this.fastify.redis.set(redisKeys.adminCaptcha(captchaId), captcha.text.toLowerCase(), "EX", CAPTCHA_TTL_SECONDS);
     return { captcha_id: captchaId, image: captcha.data };
   }
 
@@ -55,10 +49,10 @@ export default class AuthService {
     if (!decoded?.exp) throw new AppError(BusinessCode.INTERNAL_ERROR, "令牌签发失败");
 
     const ttl = Math.max(decoded.exp - Math.floor(Date.now() / 1000), 1);
-    const sessionKey = sessionSetKey(user.user_id);
+    const sessionKey = redisKeys.adminUserSessions(user.user_id);
     await this.fastify.redis
       .multi()
-      .set(uid, JSON.stringify(profile satisfies CachedAuthUser), "EX", ttl)
+      .set(redisKeys.adminSession(uid), JSON.stringify(profile satisfies CachedAuthUser), "EX", ttl)
       .sadd(sessionKey, uid)
       .expire(sessionKey, ttl)
       .exec();
@@ -71,11 +65,11 @@ export default class AuthService {
   }
 
   async logout(uid: string, userId: number) {
-    await this.fastify.redis.multi().del(uid).srem(sessionSetKey(userId), uid).exec();
+    await this.fastify.redis.multi().del(redisKeys.adminSession(uid)).srem(redisKeys.adminUserSessions(userId), uid).exec();
   }
 
   private async consumeCaptcha(captchaId: string, code: string) {
-    const key = `${CAPTCHA_KEY_PREFIX}${captchaId}`;
+    const key = redisKeys.adminCaptcha(captchaId);
     const answer = await this.fastify.redis.get(key);
     if (answer !== null) await this.fastify.redis.del(key);
 

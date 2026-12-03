@@ -2,6 +2,7 @@
   defineOptions({ name: "LayoutTabs" });
   import layoutData, { type AppTab } from "@/layout";
   import { randomString } from "@/utils/method";
+  import { t } from "@/i18";
   const route = useRoute();
   const router = useRouter();
 
@@ -63,7 +64,7 @@
     const url = `${window.location.origin}${tab.path}`;
     try {
       await navigator.clipboard.writeText(url);
-      ElMessage.success("已复制页面路径");
+      ElMessage.success(t("已复制页面路径"));
     } catch {
       ElMessage.warning(url);
     }
@@ -143,7 +144,7 @@
 
 <template>
   <div class="tabs">
-    <button v-if="canLeft" type="button" class="app-icon-btn is-sm tabs-arrow" title="向左滚动" @click="scrollStep(-1)">
+    <button v-if="canLeft" type="button" class="app-icon-btn is-sm tabs-arrow" :title="t('向左滚动')" @click="scrollStep(-1)">
       <my-icon name="ArrowLeft" :size="13" />
     </button>
 
@@ -152,26 +153,26 @@
         <span class="tab-title">{{ tab.title }}</span>
 
         <el-dropdown trigger="hover" placement="bottom-end" :show-timeout="80" :hide-timeout="80" @command="onCommand($event, tab)">
-          <span class="tab-action" title="更多操作" @click.stop>
+          <span class="tab-action" :title="t('更多操作')" @click.stop>
             <my-icon name="ArrowDown" :size="11" />
           </span>
 
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="refresh" :disabled="!isActive(tab) || layoutData.mainAppLadding">刷新页面</el-dropdown-item>
-              <el-dropdown-item command="close">关闭当前</el-dropdown-item>
-              <el-dropdown-item command="closeOthers">关闭其他</el-dropdown-item>
-              <el-dropdown-item command="closeLeft" divided>关闭左侧</el-dropdown-item>
-              <el-dropdown-item command="closeRight">关闭右侧</el-dropdown-item>
-              <el-dropdown-item command="closeAll">关闭全部</el-dropdown-item>
-              <el-dropdown-item command="copy" divided>复制页面路径</el-dropdown-item>
+              <el-dropdown-item command="refresh" :disabled="!isActive(tab) || layoutData.mainAppLadding">{{ t("刷新页面") }}</el-dropdown-item>
+              <el-dropdown-item command="close">{{ t("关闭当前") }}</el-dropdown-item>
+              <el-dropdown-item command="closeOthers">{{ t("关闭其他") }}</el-dropdown-item>
+              <el-dropdown-item command="closeLeft" divided>{{ t("关闭左侧") }}</el-dropdown-item>
+              <el-dropdown-item command="closeRight">{{ t("关闭右侧") }}</el-dropdown-item>
+              <el-dropdown-item command="closeAll">{{ t("关闭全部") }}</el-dropdown-item>
+              <el-dropdown-item command="copy" divided>{{ t("复制页面路径") }}</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
       </div>
     </div>
 
-    <button v-if="canRight" type="button" class="app-icon-btn is-sm tabs-arrow" title="向右滚动" @click="scrollStep(1)">
+    <button v-if="canRight" type="button" class="app-icon-btn is-sm tabs-arrow" :title="t('向右滚动')" @click="scrollStep(1)">
       <my-icon name="ArrowRight" :size="13" />
     </button>
   </div>

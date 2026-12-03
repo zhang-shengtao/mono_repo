@@ -1,14 +1,13 @@
 <script setup lang="ts">
-  import type { MenuNode, RoleMenuScope, RoleOption, UserItem } from "@repo/shared";
+  import type { MenuNode, RoleMenuScope, RoleOption, UserItem } from "@atoms/shared";
   import type { FormInstance, FormRules } from "element-plus";
   import { createUser, deleteUser, fetchUserList, fetchUserPermission, saveUserPermission, updateUser } from "@/api/user";
   import useUserStore from "@/pinia/user";
-  import type { RouteMenuProps } from "@/utils/perms";
-  import { usePerms } from "@/utils/perms";
+  import { formatTime } from "@/utils/date";
+  import { usePerms } from "@/composables/usePerms";
+  import { t } from "@/i18";
 
   defineOptions({ name: "systemUser" });
-
-  defineProps<RouteMenuProps>();
 
   const { has } = usePerms();
 
@@ -31,15 +30,15 @@
   ];
 
   const columns = computed<TableColumn<UserItem>[]>(() => [
-    { label: "账号", slot: "account", minWidth: 150 },
-    { label: "昵称", slot: "nickname", minWidth: 130 },
-    ...(isSuperAdmin.value ? [{ label: "上级", slot: "parent", minWidth: 120 } as TableColumn<UserItem>] : []),
-    { label: "状态", slot: "status", header: "statusHeader", width: 118 },
-    { label: "角色", slot: "roles", minWidth: 190 },
-    { label: "权限", slot: "menus", width: 90, align: "center" },
-    { label: "备注", slot: "remark", minWidth: 160 },
-    { label: "更新时间", slot: "updated", width: 140 },
-    { label: "操作", slot: "action", width: 178, fixed: "right" },
+    { label: t("账号"), slot: "account" },
+    { label: t("昵称"), slot: "nickname" },
+    ...(isSuperAdmin.value ? [{ label: t("上级"), slot: "parent" } as TableColumn<UserItem>] : []),
+    { label: t("状态"), slot: "status", header: "statusHeader" },
+    { label: t("角色"), slot: "roles" },
+    { label: t("权限"), slot: "menus", align: "center" },
+    { label: t("备注"), slot: "remark" },
+    { label: t("更新时间"), slot: "updated" },
+    { label: t("操作"), slot: "action", width: 230 },
   ]);
 
   const loading = ref(false);
@@ -69,7 +68,7 @@
 
   function parentLabel(parent_id?: number | null) {
     if (!parent_id) return "—";
-    return userNameById.value.get(parent_id) ?? `用户 ${parent_id}`;
+    return userNameById.value.get(parent_id) ?? t("用户 {id}", { id: parent_id });
   }
 
   function resetFilters() {
@@ -93,10 +92,10 @@
 
     if (!enabled) {
       try {
-        await ElMessageBox.confirm(`禁用后「${row.nickname}」会立刻退出登录并无法再访问后台。确定禁用吗？`, "禁用确认", {
+        await ElMessageBox.confirm(t("禁用后「{nickname}」会立刻退出登录并无法再访问后台。确定禁用吗？", { nickname: row.nickname }), t("禁用确认"), {
           type: "warning",
-          confirmButtonText: "禁用",
-          cancelButtonText: "取消",
+          confirmButtonText: t("禁用"),
+          cancelButtonText: t("取消"),
         });
       } catch {
         return;
@@ -113,7 +112,7 @@
         remark: row.remark,
       });
       Object.assign(row, updated);
-      ElMessage.success(enabled ? "已启用" : "已禁用");
+      ElMessage.success(t(enabled ? "已启用" : "已禁用"));
     } catch {
       // 请求层已统一提示，开关保持原状态
     } finally {
@@ -123,10 +122,10 @@
 
   async function removeUser(row: UserItem) {
     try {
-      await ElMessageBox.confirm(`确定删除「${row.nickname}」吗？该账号会被软删除，已分配的权限一并收回。`, "删除确认", {
+      await ElMessageBox.confirm(t("确定删除「{nickname}」吗？该账号会被软删除，已分配的权限一并收回。", { nickname: row.nickname }), t("删除确认"), {
         type: "warning",
-        confirmButtonText: "删除",
-        cancelButtonText: "取消",
+        confirmButtonText: t("删除"),
+        cancelButtonText: t("取消"),
       });
     } catch {
       return;
@@ -134,7 +133,7 @@
 
     try {
       await deleteUser(row.user_id);
-      ElMessage.success("已删除");
+      ElMessage.success(t("已删除"));
       await loadList();
     } catch {
       // 请求层已统一提示
@@ -165,24 +164,24 @@
   const rules = computed<FormRules>(() => {
     const result: FormRules = {
       nickname: [
-        { required: true, message: "请输入昵称", trigger: "blur" },
-        { max: 50, message: "昵称最多 50 个字符", trigger: "blur" },
+        { required: true, message: t("请输入昵称"), trigger: "blur" },
+        { max: 50, message: t("昵称最多 50 个字符"), trigger: "blur" },
       ],
     };
 
     if (isEdit.value) {
-      result.password = [{ min: 6, max: 128, message: "密码 6 至 128 个字符", trigger: "blur" }];
+      result.password = [{ min: 6, max: 128, message: t("密码 6 至 128 个字符"), trigger: "blur" }];
       return result;
     }
 
     result.account = [
-      { required: true, message: "请输入登录账号", trigger: "blur" },
-      { pattern: /^[A-Za-z][A-Za-z0-9_-]*$/, message: "以字母开头，只能包含字母、数字、下划线和中划线", trigger: "blur" },
-      { min: 3, max: 50, message: "账号 3 至 50 个字符", trigger: "blur" },
+      { required: true, message: t("请输入登录账号"), trigger: "blur" },
+      { pattern: /^[A-Za-z][A-Za-z0-9_-]*$/, message: t("以字母开头，只能包含字母、数字、下划线和中划线"), trigger: "blur" },
+      { min: 3, max: 50, message: t("账号 3 至 50 个字符"), trigger: "blur" },
     ];
     result.password = [
-      { required: true, message: "请输入初始密码", trigger: "blur" },
-      { min: 6, max: 128, message: "密码 6 至 128 个字符", trigger: "blur" },
+      { required: true, message: t("请输入初始密码"), trigger: "blur" },
+      { min: 6, max: 128, message: t("密码 6 至 128 个字符"), trigger: "blur" },
     ];
     return result;
   });
@@ -194,7 +193,7 @@
 
   function openCreate() {
     resetForm();
-    dialogTitle.value = "新增用户";
+    dialogTitle.value = t("新增用户");
     dialogVisible.value = true;
   }
 
@@ -208,7 +207,7 @@
       status: row.status === "disabled" ? "disabled" : "normal",
       remark: row.remark ?? "",
     });
-    dialogTitle.value = `编辑用户 · ${row.account}`;
+    dialogTitle.value = t("编辑用户 · {account}", { account: row.account });
     dialogVisible.value = true;
   }
 
@@ -226,7 +225,7 @@
           status: form.status,
           remark: form.remark.trim() || null,
         });
-        ElMessage.success("已保存");
+        ElMessage.success(t("已保存"));
       } else {
         await createUser({
           account: form.account.trim(),
@@ -234,7 +233,7 @@
           password: form.password,
           remark: form.remark.trim() || null,
         });
-        ElMessage.success("已创建");
+        ElMessage.success(t("已创建"));
       }
       dialogVisible.value = false;
       await loadList();
@@ -470,7 +469,7 @@
       transmitMenus.value = detail.menus.filter((item) => item.is_transmit).map((item) => item.menus_id);
       prevRoles = [...detail.roles_id];
 
-      ElMessage.success("权限已保存");
+      ElMessage.success(t("权限已保存"));
       permVisible.value = false;
       await loadList();
     } catch {
@@ -489,24 +488,19 @@
   }
 
   function statusText(status?: UserItem["status"]) {
-    if (status === "disabled") return "已禁用";
-    if (status === "deleted") return "已删除";
-    return "正常";
-  }
-
-  function formatTime(value?: string | null) {
-    if (!value) return "—";
-    return String(value).replace("T", " ").slice(0, 16);
+    if (status === "disabled") return t("已禁用");
+    if (status === "deleted") return t("已删除");
+    return t("正常");
   }
 
   const MENU_TYPE_LABEL = { directory: "目录", page: "页面", button: "按钮" } as const;
 
   function menuTitle(row?: Partial<MenuNode>) {
-    return row?.meta?.title || "未命名菜单";
+    return t(String(row?.meta?.title || "未命名菜单"));
   }
 
   function menuTypeLabel(type?: MenuNode["type"]) {
-    return type ? MENU_TYPE_LABEL[type] : "—";
+    return type ? t(MENU_TYPE_LABEL[type]) : "—";
   }
 
   function menuTypeTag(type?: MenuNode["type"]) {
@@ -521,21 +515,16 @@
 <template>
   <div class="user-page">
     <header class="user-toolbar">
-        <el-input v-model="keyword" class="toolbar-search" clearable placeholder="账号 / 昵称 / 备注">
-          <template #prefix><my-icon name="Search" :size="14" /></template>
-        </el-input>
+      <el-input v-model="keyword" class="toolbar-search" clearable :placeholder="t('账号 / 昵称 / 备注')">
+        <template #prefix><my-icon name="Search" :size="14" /></template>
+      </el-input>
 
-        <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
+      <el-button v-if="hasFilter" text @click="resetFilters">{{ t("清空筛选") }}</el-button>
 
-        <el-button :loading="loading" @click="loadList">
-          <my-icon name="Refresh" :size="14" class="btn-icon" />
-          刷新
-        </el-button>
-
-        <el-button v-if="has('system:user:add')" type="primary" @click="openCreate">
-          <my-icon name="Plus" :size="14" class="btn-icon" />
-          新增用户
-        </el-button>
+      <el-button v-if="has('system:user:add')" type="primary" @click="openCreate">
+        <my-icon name="Plus" :size="14" class="btn-icon" />
+        {{ t("新增用户") }}
+      </el-button>
     </header>
 
     <my-table v-loading="loading" :data="rows" :columns="columns" row-key="user_id" size="small" border>
@@ -554,6 +543,7 @@
       <template #status="{ row }">
         <span class="status-cell">
           <el-switch
+            v-if="has('system:user:put')"
             :model-value="row.status !== 'disabled'"
             size="small"
             :loading="statusBusy.has(row.user_id)"
@@ -565,8 +555,8 @@
       </template>
 
       <template #statusHeader>
-        <el-select v-model="statusFilter" class="header-filter" clearable size="small" placeholder="状态">
-          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        <el-select v-model="statusFilter" class="header-filter" clearable size="small" :placeholder="t('状态')">
+          <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="t(item.label)" :value="item.value" />
         </el-select>
       </template>
 
@@ -574,11 +564,11 @@
         <span v-if="roleTags(row).length > 0" class="role-tags">
           <el-tag v-for="role in roleTags(row)" :key="role.roles_id" size="small" effect="plain">{{ role.roles_name }}</el-tag>
         </span>
-        <span v-else class="cell-muted">未分配</span>
+        <span v-else class="cell-muted">{{ t("未分配") }}</span>
       </template>
 
       <template #menus="{ row }">
-        <el-tooltip :content="`已分配 ${menuCount(row)} 个菜单`" placement="top" :show-after="400">
+        <el-tooltip :content="t('已分配 {count} 个菜单', { count: menuCount(row) })" placement="top" :show-after="400">
           <span class="count-text" :class="{ 'is-zero': menuCount(row) === 0 }">{{ menuCount(row) }}</span>
         </el-tooltip>
       </template>
@@ -587,7 +577,7 @@
         <el-tooltip v-if="row.remark" :content="row.remark" placement="top" :show-after="400">
           <span class="cell-text ellipsis">{{ row.remark }}</span>
         </el-tooltip>
-        <span v-else class="cell-muted">未填写</span>
+        <span v-else class="cell-muted">{{ t("未填写") }}</span>
       </template>
 
       <template #updated="{ row }">
@@ -596,55 +586,62 @@
 
       <template #action="{ row }">
         <span class="action-cell">
-          <el-button v-if="has('system:user:put')" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button v-if="has('system:user:permission:put')" link type="primary" size="small" @click="openPermission(row)">分配权限</el-button>
-          <el-button v-if="has('system:user:delete')" link type="danger" size="small" @click="removeUser(row)">删除</el-button>
+          <el-button v-if="has('system:user:put')" link type="primary" size="small" @click="openEdit(row)">{{ t("编辑") }}</el-button>
+          <el-button v-if="has('system:user:permission:put')" link type="primary" size="small" @click="openPermission(row)">{{ t("分配权限") }}</el-button>
+          <el-button v-if="has('system:user:delete')" link type="danger" size="small" @click="removeUser(row)">{{ t("删除") }}</el-button>
         </span>
       </template>
 
       <template #empty>
-        <el-empty :description="users.length > 0 ? '没有匹配的用户，试试换个关键词或清空筛选' : '还没有下级账号，先新增一个吧'" :image-size="80">
-          <el-button v-if="hasFilter" size="small" @click="resetFilters">清空筛选</el-button>
+        <el-empty :description="users.length > 0 ? t('没有匹配的用户，试试换个关键词或清空筛选') : t('还没有下级账号，先新增一个吧')" :image-size="80">
+          <el-button v-if="hasFilter" size="small" @click="resetFilters">{{ t("清空筛选") }}</el-button>
         </el-empty>
       </template>
     </my-table>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" top="8vh" draggable :close-on-click-modal="false" append-to-body @closed="resetForm">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="82px" class="user-form">
-        <el-form-item label="登录账号" prop="account">
-          <el-input v-model="form.account" :disabled="isEdit" maxlength="50" placeholder="字母开头，如 zhangsan" />
+        <el-form-item :label="t('登录账号')" prop="account">
+          <el-input v-model="form.account" :disabled="isEdit" maxlength="50" :placeholder="t('字母开头，如 zhangsan')" />
         </el-form-item>
 
-        <el-form-item label="昵称" prop="nickname">
-          <el-input v-model="form.nickname" maxlength="50" show-word-limit placeholder="显示在后台的名字" />
+        <el-form-item :label="t('昵称')" prop="nickname">
+          <el-input v-model="form.nickname" maxlength="50" show-word-limit :placeholder="t('显示在后台的名字')" />
         </el-form-item>
 
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="form.password" type="password" show-password maxlength="128" :placeholder="isEdit ? '留空表示不修改' : '6 至 128 个字符'" />
+        <el-form-item :label="t('密码')" prop="password">
+          <el-input v-model="form.password" type="password" show-password maxlength="128" :placeholder="isEdit ? t('留空表示不修改') : t('6 至 128 个字符')" />
         </el-form-item>
 
-        <el-form-item v-if="isEdit" label="状态">
+        <el-form-item v-if="isEdit" :label="t('状态')">
           <span class="inline-field">
-            <el-switch :model-value="form.status === 'normal'" active-text="正常" inactive-text="禁用" inline-prompt @change="(value) => (form.status = value ? 'normal' : 'disabled')" />
-            <span class="form-tip">禁用后该账号会立刻退出登录</span>
+            <el-switch
+              v-if="has('system:user:put')"
+              :model-value="form.status === 'normal'"
+              :active-text="t('正常')"
+              :inactive-text="t('禁用')"
+              inline-prompt
+              @change="(value) => (form.status = value ? 'normal' : 'disabled')"
+            />
+            <span class="form-tip">{{ t("禁用后该账号会立刻退出登录") }}</span>
           </span>
         </el-form-item>
 
-        <el-form-item label="备注">
-          <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit resize="none" placeholder="可选，方便以后认人" />
+        <el-form-item :label="t('备注')">
+          <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="255" show-word-limit resize="none" :placeholder="t('可选，方便以后认人')" />
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submit">确定</el-button>
+        <el-button @click="dialogVisible = false">{{ t("取消") }}</el-button>
+        <el-button v-if="isEdit ? has('system:user:put') : has('system:user:add')" type="primary" :loading="submitting" @click="submit">{{ t("确定") }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="permVisible" :title="`分配权限 · ${permUser?.nickname ?? ''}`" width="820px" top="8vh" draggable :close-on-click-modal="false" append-to-body>
+    <el-dialog v-model="permVisible" :title="t('分配权限 · {nickname}', { nickname: permUser?.nickname ?? '' })" width="820px" top="8vh" draggable :close-on-click-modal="false" append-to-body>
       <div v-loading="permLoading" class="perm-body">
         <el-form label-width="72px" class="perm-form">
-          <el-form-item label="角色">
+          <el-form-item :label="t('角色')">
             <el-select
               v-model="permissionRoles"
               class="field-full"
@@ -653,13 +650,13 @@
               collapse-tags-tooltip
               clearable
               filterable
-              placeholder="先选角色，菜单会按角色自动带出来"
+              :placeholder="t('先选角色，菜单会按角色自动带出来')"
               @change="handleRolesChange"
             >
               <el-option v-for="role in roleOptions" :key="role.roles_id" :label="role.roles_name" :value="role.roles_id">
                 <span class="role-option">
                   <span class="role-option-name">{{ role.roles_name }}</span>
-                  <span class="role-option-count">{{ role.menus_id.length }} 个菜单</span>
+                  <span class="role-option-count">{{ t("{count} 个菜单", { count: role.menus_id.length }) }}</span>
                 </span>
               </el-option>
             </el-select>
@@ -669,34 +666,34 @@
         <div class="menu-panel">
           <div class="menu-tools">
             <span class="menu-count">
-              已选
+              {{ t("已选") }}
               <b>{{ checkedCount }}</b>
-              项
-              <template v-if="canTransmit && transmitMenus.length > 0">（{{ transmitMenus.length }} 项可下放）</template>
+              {{ t("项") }}
+              <template v-if="canTransmit && transmitMenus.length > 0">（{{ t("{count} 项可下放", { count: transmitMenus.length }) }}）</template>
             </span>
             <span class="menu-actions">
-              <el-button link type="primary" size="small" :disabled="permissionRoles.length === 0" @click="checkAllMenus">全选</el-button>
-              <el-button link size="small" :disabled="checkedCount === 0" @click="clearMenus">清空</el-button>
+              <el-button link type="primary" size="small" :disabled="permissionRoles.length === 0" @click="checkAllMenus">{{ t("全选") }}</el-button>
+              <el-button link size="small" :disabled="checkedCount === 0" @click="clearMenus">{{ t("清空") }}</el-button>
             </span>
           </div>
 
           <el-table :data="candidateTree" row-key="menus_id" :tree-props="{ children: 'children' }" default-expand-all max-height="320" size="small" border class="menu-table">
-            <el-table-column label="菜单名称" min-width="240">
+            <el-table-column :label="t('菜单名称')" min-width="240">
               <template #default="{ row }">
                 <span class="menu-node">
                   <span class="menu-name">{{ menuTitle(row) }}</span>
-                  <el-tag v-if="row?.is_disabled" size="small" type="info" effect="plain">已禁用</el-tag>
+                  <el-tag v-if="row?.is_disabled" size="small" type="info" effect="plain">{{ t("已禁用") }}</el-tag>
                 </span>
               </template>
             </el-table-column>
 
-            <el-table-column label="类型" width="80" align="center">
+            <el-table-column :label="t('类型')" width="80" align="center">
               <template #default="{ row }">
                 <el-tag size="small" :type="menuTypeTag(row?.type)" effect="light">{{ menuTypeLabel(row?.type) }}</el-tag>
               </template>
             </el-table-column>
 
-            <el-table-column label="分配" width="70" align="center">
+            <el-table-column :label="t('分配')" width="70" align="center">
               <template #default="{ row }">
                 <el-checkbox :model-value="isChecked(row?.menus_id)" :disabled="!canToggle(row?.menus_id)" @change="(value) => toggleChecked(row.menus_id, Boolean(value))" />
               </template>
@@ -704,8 +701,8 @@
 
             <el-table-column v-if="canTransmit" width="90" align="center">
               <template #header>
-                <el-tooltip content="勾上后，该账号可以把这条菜单继续分配给他的下级" placement="top">
-                  <span class="th-tip">可下放</span>
+                <el-tooltip :content="t('勾上后，该账号可以把这条菜单继续分配给他的下级')" placement="top">
+                  <span class="th-tip">{{ t("可下放") }}</span>
                 </el-tooltip>
               </template>
               <template #default="{ row }">
@@ -714,21 +711,25 @@
             </el-table-column>
           </el-table>
 
-          <el-empty v-if="!permLoading && candidateTree.length === 0" :description="permissionRoles.length === 0 ? '先选一个角色，菜单才会列出来' : '所选角色下没有你能分配的菜单'" :image-size="64" />
+          <el-empty
+            v-if="!permLoading && candidateTree.length === 0"
+            :description="permissionRoles.length === 0 ? t('先选一个角色，菜单才会列出来') : t('所选角色下没有你能分配的菜单')"
+            :image-size="64"
+          />
         </div>
 
         <p class="form-tip perm-tip">
           {{
             canTransmit
-              ? "勾父级会连同子级一起勾上（可下放同步打开），只勾子级会自动补上上级；勾了「可下放」的菜单，该账号才能继续分配给他的下级。"
-              : "你手上没有可下放的菜单，这里不能再开「可下放」。"
+              ? t("勾父级会连同子级一起勾上（可下放同步打开），只勾子级会自动补上上级；勾了「可下放」的菜单，该账号才能继续分配给他的下级。")
+              : t("你手上没有可下放的菜单，这里不能再开「可下放」。")
           }}
         </p>
       </div>
 
       <template #footer>
-        <el-button @click="permVisible = false">取消</el-button>
-        <el-button type="primary" :loading="permSaving" @click="submitPermission">保存</el-button>
+        <el-button @click="permVisible = false">{{ t("取消") }}</el-button>
+        <el-button v-if="has('system:user:permission:put')" type="primary" :loading="permSaving" @click="submitPermission">{{ t("保存") }}</el-button>
       </template>
     </el-dialog>
   </div>

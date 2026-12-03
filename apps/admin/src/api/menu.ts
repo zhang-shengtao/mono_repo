@@ -1,4 +1,4 @@
-import type { CreateMenuBody, MenuNode, MenuTreeQuery, MenuTreeResult, UpdateMenuBody } from "@repo/shared";
+import type { CreateMenuBody, MenuNode, MenuTreeQuery, MenuTreeResult, UpdateMenuBody } from "@atoms/shared";
 import { http } from "@/utils/request";
 
 export function fetchMenuTree(params?: MenuTreeQuery) {

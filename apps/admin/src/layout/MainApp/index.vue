@@ -1,6 +1,7 @@
 <script setup lang="ts">
   defineOptions({ name: "MainApp" });
   import layoutData from "@/layout";
+  import { t } from "@/i18";
   import type { RouteLocationNormalizedLoadedGeneric } from "@/router";
   import type { ComponentOptions, VNodeTypes } from "vue";
 
@@ -30,13 +31,6 @@
     return type.name || type.__name || "";
   }
 
-  function routeProps(route: RouteLocationNormalizedLoadedGeneric) {
-    const value = route.matched.at(-1)?.props;
-    if (!value || typeof value !== "object") return {};
-    const props = (value as Record<string, unknown>).default;
-    return props && typeof props === "object" ? props : {};
-  }
-
   function myComponent(comp: VNode, route: RouteLocationNormalizedLoadedGeneric) {
     if (!layoutData.isShowTabs) return comp;
     const hasTab = layoutData.tabs.some((item) => item.path === route.path);
@@ -53,11 +47,11 @@
 </script>
 
 <template>
-  <el-main class="main-app app-scroll" :class="{ 'is-screen': $route.meta.isScreen === true }" v-loading="layoutData.mainAppLadding" element-loading-text="加载中">
+  <el-main class="main-app app-scroll" :class="{ 'is-screen': $route.meta.isScreen === true }" v-loading="layoutData.mainAppLadding" :element-loading-text="t('加载中…')">
     <router-view #="{ Component, route }">
       <transition :name="layoutData.transitionName" mode="out-in">
         <keep-alive :include="keepAlives">
-          <component :is="myComponent(Component, route)" :key="keyStr(route.path)" v-bind="routeProps(route)" />
+          <component :is="myComponent(Component, route)" :key="keyStr(route.path)" />
         </keep-alive>
       </transition>
     </router-view>

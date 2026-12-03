@@ -3,6 +3,7 @@
 
   import Breadcrumb from "./Breadcrumb.vue";
   import layoutData from "@/layout";
+  import { t } from "@/i18";
 
   const route = useRoute();
 
@@ -15,7 +16,7 @@
 
 <template>
   <div class="header-left">
-    <button v-if="showToggle" type="button" class="app-icon-btn" :title="layoutData.isCollapse ? '展开菜单' : '收起菜单'" @click="layoutData.isCollapse = !layoutData.isCollapse">
+    <button v-if="showToggle" type="button" class="app-icon-btn" :title="layoutData.isCollapse ? t('展开菜单') : t('收起菜单')" @click="layoutData.isCollapse = !layoutData.isCollapse">
       <my-icon :name="layoutData.isCollapse ? 'Expand' : 'Fold'" :size="18" />
     </button>
     <Breadcrumb v-if="showBreadcrumb" />

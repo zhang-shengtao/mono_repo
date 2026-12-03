@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 命令行查看：`repo-log tail --dir logs --service order --type router --follow`
+ * 命令行查看：`repo-log tail --dir logs --type router --follow`
  * 刻意零依赖、无参数库：要在生产服务器直接跑，出错堆栈越简单越好。
  */
 import path from "node:path";
@@ -8,15 +8,14 @@ import type { LogDirKey } from "./types.js";
 import { listLogFiles, readLogLines, tailLog, viewerOptions } from "./viewer.js";
 
 const USAGE = `用法：
-  repo-log ls   [--dir logs] [--service order] [--type router|log] [--json]
-  repo-log cat  [--dir logs] [--service order] [--type router|log] [--date 2026-10-23]
+  repo-log ls   [--dir logs] [--type router|log] [--json]
+  repo-log cat  [--dir logs] [--type router|log] [--date 2026-10-23]
                 [--offset 0] [--limit 500] [--level warn] [--grep 关键词] [--pretty]
-  repo-log tail [--dir logs] [--service order] [--type router|log] [--lines 100] [--follow]
+  repo-log tail [--dir logs] [--type router|log] [--lines 100] [--follow]
                 [--level warn] [--grep 关键词] [--pretty]
 
 说明：
-  --dir     日志根目录，默认 $LOG_DIR，否则 ./logs
-  --service 服务名（对应 LOG_SERVICE，决定是否多一层子目录）
+  --dir     日志根目录，默认 ./logs
   --type    日志类型，默认 router
   --pretty  彩色单行输出（非 TTY 时自动关闭）`;
 
@@ -108,8 +107,7 @@ async function main(): Promise<number> {
     return args.command ? 0 : 1;
   }
 
-  const logDir = path.resolve(readString(args, "dir") ?? process.env.LOG_DIR ?? "logs");
-  const service = readString(args, "service") ?? process.env.LOG_SERVICE ?? undefined;
+  const logDir = path.resolve(readString(args, "dir") ?? "logs");
   const logType = (readString(args, "type") ?? "router") as LogDirKey;
   if (logType !== "router" && logType !== "log") {
     process.stderr.write("--type 只能是 router 或 log\n");
@@ -117,7 +115,7 @@ async function main(): Promise<number> {
   }
 
   const pretty = readFlag(args, "pretty") && Boolean(process.stdout.isTTY);
-  const viewer = viewerOptions(logDir, service);
+  const viewer = viewerOptions(logDir);
 
   if (args.command === "ls") {
     const files = (await listLogFiles(viewer)).filter((file) => file.logType === logType);

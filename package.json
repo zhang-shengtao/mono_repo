@@ -1,5 +1,5 @@
 {
-  "name": "monorepo",
+  "name": "atoms",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,20 +9,11 @@
   },
   "scripts": {
     "dev": "turbo dev",
-    "dev:services": "turbo dev --filter=@repo/services",
-    "dev:admin": "turbo dev --filter=@repo/admin",
-    "build": "turbo build",
-    "start": "npm --prefix apps/services/dist start",
+    "build": "node scripts/clean-dist.mjs && turbo build && node scripts/collect-builds.mjs",
     "typecheck": "turbo typecheck",
     "check": "pnpm format:check && turbo typecheck",
     "format": "prettier . --write",
-    "format:check": "prettier . --check",
-    "gen:module": "pnpm --filter @repo/services gen:module",
-    "db:push": "pnpm --filter @repo/services db:push",
-    "db:push:dist": "npm --prefix apps/services/dist run db:push",
-    "db:seed:admin": "pnpm --filter @repo/services db:seed:admin",
-    "db:seed:permissions": "pnpm --filter @repo/services db:seed:permissions",
-    "prepare:hooks": "git config core.hooksPath .githooks"
+    "format:check": "prettier . --check"
   },
   "devDependencies": {
     "prettier": "^3.8.3",

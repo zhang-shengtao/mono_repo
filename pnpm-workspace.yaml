@@ -15,6 +15,5 @@ allowBuilds:
 # 版本单一定义处：多个包依赖同一个包时，版本写在这里，包的 package.json 用 "catalog:" 引用。
 # 声明仍在各自包内（各自的 node_modules/.bin 齐全），但版本只有一个来源，不会将来漂成两份。
 catalog:
-  pinia: ^4.1.0
   typescript: ^6.0.3
   zod: ^4.4.3

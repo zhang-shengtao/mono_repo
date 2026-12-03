@@ -31,7 +31,7 @@ interface LocalPackage {
   version: string;
   /** 该包在仓库里的真实目录（软链已解开） */
   dir: string;
-  /** dist/vendor 下的目录名：去掉 scope，@repo/shared → shared */
+  /** dist/vendor 下的目录名：去掉 scope，@atoms/shared → shared */
   slug: string;
   manifest: PackageJson;
 }

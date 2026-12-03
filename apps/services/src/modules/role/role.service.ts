@@ -1,6 +1,6 @@
 import { and, asc, eq, ilike, inArray, ne, notInArray, or, type SQL } from "drizzle-orm";
-import { BusinessCode } from "@repo/shared";
-import type { CreateRoleBody, RoleItem, RoleListQuery, RoleListResult, RoleMenuScope, UpdateRoleBody } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
+import type { CreateRoleBody, RoleItem, RoleListQuery, RoleListResult, RoleMenuScope, UpdateRoleBody } from "@atoms/shared";
 import { menuTitleOf, resolveMenuScope, transmittableMenuIds } from "@/core/menu-scope";
 import { AppError } from "@/core/app_error";
 import { adminMenus } from "@/db/admin_menus";

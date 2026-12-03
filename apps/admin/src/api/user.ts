@@ -1,4 +1,4 @@
-import type { CreateUserBody, UpdateUserBody, UserItem, UserListQuery, UserListResult, UserPermissionBody, UserPermissionDetail } from "@repo/shared";
+import type { CreateUserBody, UpdateUserBody, UserItem, UserListQuery, UserListResult, UserPermissionBody, UserPermissionDetail } from "@atoms/shared";
 import { http } from "@/utils/request";
 
 export function fetchUserList(params?: UserListQuery) {

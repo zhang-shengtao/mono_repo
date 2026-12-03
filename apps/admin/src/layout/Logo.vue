@@ -10,6 +10,7 @@
   });
 
   defineOptions({ name: "LayoutLogo" });
+  import { t } from "@/i18";
 </script>
 
 <template>
@@ -21,7 +22,7 @@
 
     <div v-if="!collapsed" class="logo-text">
       <p class="logo-name">Mono Admin</p>
-      <p class="logo-sub">管理后台 · v0.1.0</p>
+      <p class="logo-sub">{{ t("管理后台 · v0.1.0") }}</p>
     </div>
   </div>
 </template>
@@ -43,12 +44,7 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    background-image: linear-gradient(
-      135deg,
-      var(--app-primary),
-      color-mix(in srgb, var(--app-primary) 55%, #8b5cf6) 55%,
-      color-mix(in srgb, var(--app-primary) 42%, #22d3ee)
-    );
+    background-image: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 55%, #8b5cf6) 55%, color-mix(in srgb, var(--app-primary) 42%, #22d3ee));
     box-shadow: 0 6px 16px color-mix(in srgb, var(--app-primary) 32%, transparent);
   }
 

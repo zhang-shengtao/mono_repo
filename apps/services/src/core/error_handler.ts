@@ -1,6 +1,6 @@
 import { AppError } from "@/core/app_error";
 import { writeRequestLog } from "@/core/request_log";
-import { BusinessCode } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
 import type { ZodFastifySchemaValidationError } from "fastify-type-provider-zod";
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod";
 

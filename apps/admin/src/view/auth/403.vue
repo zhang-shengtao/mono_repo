@@ -1,5 +1,6 @@
 <script setup lang="ts">
   defineOptions({ name: "Forbidden" });
+  import { t } from "@/i18";
 
   const route = useRoute();
   const router = useRouter();
@@ -36,7 +37,7 @@
     </div>
 
     <header class="topbar">
-      <button type="button" class="brand" title="回到首页" @click="goHome">
+      <button type="button" class="brand" :title="t('回到首页')" @click="goHome">
         <span class="brand-mark">M</span>
         <span class="brand-name">Mono Admin</span>
       </button>
@@ -67,10 +68,10 @@
 
       <div class="content">
         <p class="code" aria-hidden="true">403</p>
-        <h1>抱歉，你没有访问该页面的权限</h1>
-        <p class="desc">当前账号的角色没有获得此资源的访问许可。如需继续，请联系系统管理员为你分配相应权限，或切换为有权限的账号后重试。</p>
+        <h1>{{ t("抱歉，你没有访问该页面的权限") }}</h1>
+        <p class="desc">{{ t("当前账号的角色没有获得此资源的访问许可。如需继续，请联系系统管理员为你分配相应权限，或切换为有权限的账号后重试。") }}</p>
 
-        <p class="path" title="被拦截的访问地址">
+        <p class="path" :title="t('被拦截的访问地址')">
           <my-icon name="Link" :size="13" />
           <span class="path-text">{{ blockedPath }}</span>
         </p>
@@ -78,20 +79,20 @@
         <div class="actions">
           <button type="button" class="btn btn-primary" @click="goHome">
             <my-icon name="HomeFilled" :size="15" />
-            返回首页
+            {{ t("返回首页") }}
           </button>
           <button type="button" class="btn btn-ghost" @click="goBack">
             <my-icon name="Back" :size="15" />
-            返回上一页
+            {{ t("返回上一页") }}
           </button>
-          <button type="button" class="btn btn-text" @click="relogin">切换账号登录</button>
+          <button type="button" class="btn btn-text" @click="relogin">{{ t("切换账号登录") }}</button>
         </div>
 
-        <p class="hint">若确认权限无误，请把上方地址连同错误码 403 一起反馈给管理员。</p>
+        <p class="hint">{{ t("若确认权限无误，请把上方地址连同错误码 403 一起反馈给管理员。") }}</p>
       </div>
     </main>
 
-    <footer class="foot">Mono Admin · 管理后台</footer>
+    <footer class="foot">{{ t("Mono Admin · 管理后台") }}</footer>
   </div>
 </template>
 

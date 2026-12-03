@@ -3,6 +3,7 @@ import { UNAUTHORIZED_EVENT } from "@/utils/request";
 import type { Router } from "vue-router";
 import { normalizePath } from "./path";
 import { routeRegistry } from "./registry";
+import { locale, t } from "@/i18";
 
 const whiteList = ["/login", "/404", "/403"];
 
@@ -16,11 +17,15 @@ function toLogin(to: string) {
   return { name: "login", query: redirect ? { redirect } : {} };
 }
 
-const title = useTitle("后台管理系统");
+const title = useTitle(t("后台管理系统"));
 
 export default function (router: Router) {
+  watch(locale, () => {
+    title.value = t(String(router.currentRoute.value.meta.title ?? "后台管理系统"));
+  });
+
   router.beforeEach(async (to) => {
-    if (to.meta?.title) title.value = String(to.meta.title);
+    if (to.meta?.title) title.value = t(String(to.meta.title));
 
     const userStore = userPinia();
 

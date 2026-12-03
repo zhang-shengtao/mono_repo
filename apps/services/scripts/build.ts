@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { spawn } from "node:child_process";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { vendorWorkspaceDependencies } from "./workspace-vendor.ts";
@@ -33,15 +33,20 @@ async function main() {
   console.log("[build] clean source maps");
   await removeSourceMaps(distDir);
 
+  console.log("[build] copy environment file");
+  await copyEnvFile();
+
   console.log("[build] write drizzle config");
   await writeDrizzleConfig();
-
 
   console.log("[build] vendor workspace dependencies");
   const dependencies = await vendorWorkspaceDependencies({ rootDir, distDir, repoDir });
 
   console.log("[build] write package.json");
   await writeDistPackageJson(dependencies);
+
+  console.log("[build] copy Docker deployment files");
+  await copyDockerFiles();
 
   console.log("[build] done");
 }
@@ -60,12 +65,7 @@ async function cleanDist() {
 }
 
 async function runLocalBin(command: string, args: string[]) {
-  const executable = path.join(
-    rootDir,
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? `${command}.cmd` : command,
-  );
+  const executable = path.join(rootDir, "node_modules", ".bin", process.platform === "win32" ? `${command}.cmd` : command);
 
   await new Promise<void>((resolve, reject) => {
     const child = spawn(executable, args, {
@@ -105,6 +105,30 @@ async function removeSourceMaps(dir: string) {
   );
 }
 
+async function copyEnvFile() {
+  const sourcePath = path.join(rootDir, ".env");
+  const targetPath = path.join(distDir, ".env");
+
+  try {
+    await copyFile(sourcePath, targetPath);
+    console.log("[build] copied .env");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      console.log("[build] .env not found; skipping (use deployment environment variables)");
+      return;
+    }
+
+    throw error;
+  }
+}
+
+async function copyDockerFiles() {
+  const files = ["Dockerfile", "docker-compose.yml", ".dockerignore"];
+
+  await Promise.all(
+    files.map((file) => copyFile(path.join(rootDir, file), path.join(distDir, file))),
+  );
+}
 
 async function writeDrizzleConfig() {
   const config = `import { defineConfig } from "drizzle-kit";
@@ -135,7 +159,7 @@ async function writeDistPackageJson(dependencies: Record<string, string>) {
     type: "module",
     engines: packageJson.engines,
     scripts: {
-      prestart: "npm run db:push && npm run db:seed:permissions",
+      prestart: "npm run db:push:force && npm run db:seed:permissions",
       start: "node --env-file-if-exists=.env server.js",
       "db:push": "node --env-file-if-exists=.env db/script/push-db.js",
       "db:push:force": "node --env-file-if-exists=.env db/script/push-db.js --force",

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import autoLoad from "@fastify/autoload";
-import type { RepoLogger } from "@repo/logger";
+import type { RepoLogger } from "@atoms/logger";
 import Fastify, { LogController, type FastifyBaseLogger } from "fastify";
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod";
 import { env } from "@/core/env";

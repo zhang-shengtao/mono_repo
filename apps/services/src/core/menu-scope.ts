@@ -1,5 +1,5 @@
 import { and, asc, desc, eq } from "drizzle-orm";
-import type { MenuMeta, MenuNode, RoleMenuScope } from "@repo/shared";
+import type { MenuMeta, MenuNode, RoleMenuScope } from "@atoms/shared";
 import { adminMenus } from "@/db/admin_menus";
 import type { AdminUser } from "@/db/admin_user";
 import { permissions } from "@/db/permissions";

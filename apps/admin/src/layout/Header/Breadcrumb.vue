@@ -1,6 +1,8 @@
 <script setup lang="ts">
   defineOptions({ name: "LayoutBreadcrumb" });
 
+  import { t } from "@/i18";
+
   const route = useRoute();
 
   const crumbs = computed(() => route.matched.filter((item) => item.meta?.title && item.path !== "/"));
@@ -9,7 +11,7 @@
 <template>
   <el-breadcrumb class="breadcrumb" separator="/">
     <el-breadcrumb-item v-for="item in crumbs" :key="item.path">
-      {{ item.meta.title }}
+      {{ t(String(item.meta.title)) }}
     </el-breadcrumb-item>
   </el-breadcrumb>
 </template>

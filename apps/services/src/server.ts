@@ -7,11 +7,11 @@ async function main() {
   try {
     const { env } = await import("./core/env");
     const { buildApp } = await import("./app");
-    const { setupLogger } = await import("@repo/logger");
+    const { setupLogger } = await import("@atoms/logger");
     const baseDir = findPackageRoot(path.dirname(fileURLToPath(import.meta.url)));
     const { logger, config, shutdown } = setupLogger({
       baseDir,
-      service: process.env.LOG_SERVICE || undefined,
+      logDir: env.LOG_DIR,
     });
     const app = await buildApp({ logger });
     let stopping = false;

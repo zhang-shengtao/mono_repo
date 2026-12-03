@@ -20,6 +20,8 @@ const envSchema = z.object({
     .positive()
     .default(1024 * 1024),  //请求体大小上限，单位字节
 
+  LOG_DIR: z.string().default("logs"),
+
   UPLOAD_MAX_FILE_SIZE: z.coerce
     .number()
     .int()

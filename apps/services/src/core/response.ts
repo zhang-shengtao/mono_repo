@@ -1,4 +1,4 @@
-import { BusinessCode } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
 
 export function registerResponse(app: FastifyInstance) {
   app.addHook("onRequest", async (request, reply) => {

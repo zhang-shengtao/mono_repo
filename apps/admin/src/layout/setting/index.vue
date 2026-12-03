@@ -2,6 +2,7 @@
   defineOptions({ name: "LayoutSetting" });
   import { DEFAULT_LAYOUT_SETTINGS, LAYOUT_STYLE_OPTIONS, PAGE_STYLE_OPTIONS, PRIMARY_PRESETS, THEME_OPTIONS, default as layoutData } from "@/layout";
   import type { SwitchPageStyle } from "@/layout";
+  import { t } from "@/i18";
 
   function onColorChange(value: string | null) {
     if (value) layoutData.primaryColor = value;
@@ -18,10 +19,10 @@
 </script>
 
 <template>
-  <el-drawer v-model="layoutData.isSettingOpen" class="app-setting-drawer" title="外观设置" direction="rtl" size="340px" :z-index="3500">
+  <el-drawer v-model="layoutData.isSettingOpen" class="app-setting-drawer" :title="t('外观设置')" direction="rtl" size="340px" :z-index="3500">
     <div class="setting">
       <section class="setting-group">
-        <p class="setting-label">布局模式</p>
+        <p class="setting-label">{{ t("布局模式") }}</p>
         <div class="setting-modes">
           <button
             v-for="item in LAYOUT_STYLE_OPTIONS"
@@ -36,28 +37,28 @@
               <i class="pv-head" />
               <i class="pv-body" />
             </span>
-            <span class="mode-text">{{ item.label }}</span>
+            <span class="mode-text">{{ t(item.label) }}</span>
           </button>
         </div>
       </section>
       <section class="setting-group">
-        <p class="setting-label">主题模式</p>
+        <p class="setting-label">{{ t("主题模式") }}</p>
         <div class="setting-chips">
           <button v-for="item in THEME_OPTIONS" :key="item.value" type="button" class="chip" :class="{ 'is-active': layoutData.theme === item.value }" @click="layoutData.theme = item.value">
             <my-icon :name="item.icon" :size="15" />
-            <span>{{ item.label }}</span>
+            <span>{{ t(item.label) }}</span>
           </button>
         </div>
       </section>
       <section class="setting-group">
-        <p class="setting-label">侧栏明暗</p>
+        <p class="setting-label">{{ t("侧栏明暗") }}</p>
         <div class="setting-chips">
-          <button type="button" class="chip" :class="{ 'is-active': layoutData.sidebarTheme === 'light' }" @click="layoutData.sidebarTheme = 'light'">浅色玻璃</button>
-          <button type="button" class="chip" :class="{ 'is-active': layoutData.sidebarTheme === 'dark' }" @click="layoutData.sidebarTheme = 'dark'">深色</button>
+          <button type="button" class="chip" :class="{ 'is-active': layoutData.sidebarTheme === 'light' }" @click="layoutData.sidebarTheme = 'light'">{{ t("浅色玻璃") }}</button>
+          <button type="button" class="chip" :class="{ 'is-active': layoutData.sidebarTheme === 'dark' }" @click="layoutData.sidebarTheme = 'dark'">{{ t("深色") }}</button>
         </div>
       </section>
       <section class="setting-group">
-        <p class="setting-label">主题色</p>
+        <p class="setting-label">{{ t("主题色") }}</p>
         <div class="setting-colors">
           <button
             v-for="color in PRIMARY_PRESETS"
@@ -73,16 +74,16 @@
         </div>
       </section>
       <section class="setting-group">
-        <p class="setting-label">视觉材质</p>
+        <p class="setting-label">{{ t("视觉材质") }}</p>
         <div class="setting-chips">
-          <button type="button" class="chip" :class="{ 'is-active': layoutData.material === 'glass' }" @click="layoutData.material = 'glass'">渐变玻璃</button>
-          <button type="button" class="chip" :class="{ 'is-active': layoutData.material === 'solid' }" @click="layoutData.material = 'solid'">纯色</button>
+          <button type="button" class="chip" :class="{ 'is-active': layoutData.material === 'glass' }" @click="layoutData.material = 'glass'">{{ t("渐变玻璃") }}</button>
+          <button type="button" class="chip" :class="{ 'is-active': layoutData.material === 'solid' }" @click="layoutData.material = 'solid'">{{ t("纯色") }}</button>
         </div>
       </section>
       <section class="setting-group">
         <div class="setting-head">
-          <p class="setting-label">页面切换动效</p>
-          <span class="setting-hint">循环预览 · 点击应用</span>
+          <p class="setting-label">{{ t("页面切换动效") }}</p>
+          <span class="setting-hint">{{ t("循环预览 · 点击应用") }}</span>
         </div>
         <div class="setting-effects">
           <button
@@ -92,7 +93,7 @@
             class="effect"
             :class="[`fx-${item.value}`, { 'is-active': layoutData.switchPageStyle === item.value }]"
             :style="{ '--fx-delay': `${layoutData.switchPageStyle === item.value ? 0 : index * 120}ms` }"
-            :title="item.label"
+            :title="t(item.label)"
             :aria-pressed="layoutData.switchPageStyle === item.value"
             @click="selectPageStyle(item.value)"
           >
@@ -103,19 +104,19 @@
                 <i class="effect-line is-mid" />
               </span>
             </span>
-            <span class="effect-text">{{ item.label }}</span>
+            <span class="effect-text">{{ t(item.label) }}</span>
           </button>
         </div>
       </section>
       <section class="setting-group">
-        <p class="setting-label">元素显示</p>
+        <p class="setting-label">{{ t("元素显示") }}</p>
         <div class="setting-switches">
           <div class="switch-row">
-            <span class="switch-text">面包屑</span>
+            <span class="switch-text">{{ t("面包屑") }}</span>
             <el-switch v-model="layoutData.isShowBreadcrumbs" size="small" />
           </div>
           <div class="switch-row">
-            <span class="switch-text">多页签</span>
+            <span class="switch-text">{{ t("多页签") }}</span>
             <el-switch v-model="layoutData.isShowTabs" size="small" />
           </div>
           <div class="switch-row">
@@ -123,14 +124,14 @@
             <el-switch v-model="layoutData.isShowLogo" size="small" />
           </div>
           <div v-if="!layoutData.isMobile" class="switch-row">
-            <span class="switch-text">侧栏收起</span>
+            <span class="switch-text">{{ t("侧栏收起") }}</span>
             <el-switch v-model="layoutData.isCollapse" size="small" />
           </div>
         </div>
       </section>
       <el-divider class="setting-divider" />
-      <el-button class="setting-reset" @click="resetLayout">恢复默认</el-button>
-      <p class="setting-tip">设置会自动保存在本地</p>
+      <el-button class="setting-reset" @click="resetLayout">{{ t("恢复默认") }}</el-button>
+      <p class="setting-tip">{{ t("设置会自动保存在本地") }}</p>
     </div>
   </el-drawer>
 </template>

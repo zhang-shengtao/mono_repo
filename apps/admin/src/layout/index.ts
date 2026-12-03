@@ -1,4 +1,4 @@
-import type { AdminProfile } from "@repo/shared";
+import type { AdminProfile } from "@atoms/shared";
 import type { AppMenuNode } from "@/router/dynamic";
 import { getStorage, setStorage, type JsonValue } from "@/utils/storage";
 

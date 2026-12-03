@@ -8,5 +8,6 @@ declare module "vue-router" {
     keepAlive?: boolean;
     isScreen?: boolean;
     target?: boolean;
+    permissions?: string[];
   }
 }

@@ -1,4 +1,4 @@
-import { adminProfileSchema, adminRouteResultSchema, captchaResultSchema, errorResponseSchema, loginBodySchema, loginResultSchema, responseSchema } from "@repo/shared";
+import { adminProfileSchema, adminRouteResultSchema, captchaResultSchema, errorResponseSchema, loginBodySchema, loginResultSchema, responseSchema } from "@atoms/shared";
 import type { RouteAuthConfig } from "@/types/auth";
 import { z } from "zod/v4";
 

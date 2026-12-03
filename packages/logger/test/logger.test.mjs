@@ -1,6 +1,6 @@
 /**
  * 单元测试（零依赖，node:test）。跑之前先 `tsc` 产出 dist。
- *   pnpm --filter @repo/logger test
+ *   pnpm --filter @atoms/logger test
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { createRecordTransform } from "../dist/transform.js";
 import { peekHeader, matchLine } from "../dist/line.js";
 import { LogWriter } from "../dist/writer.js";
 import { runRetention } from "../dist/retention.js";
-import { loadLogConfig, resolveLogDirs, resolveSanitizeLimits } from "../dist/config.js";
+import { loadLogConfig, resolveLogDirs } from "../dist/config.js";
 import { dayOfEpoch, formatLogTime, shiftDays, ymd } from "../dist/time.js";
 import { listLogFiles, readLogLines, tailLog, viewerOptions } from "../dist/viewer.js";
 
@@ -56,28 +56,44 @@ test("formatLogTime / dayOfEpoch 与历史格式一致", () => {
   assert.equal(dayOfEpoch(date.getTime()), "2026-10-22");
 });
 
-test("loadLogConfig：默认值、service 目录分层、env 前缀、MODE=off", () => {
-  const base = loadLogConfig({}, { service: "order", baseDir: "/srv/order" });
+test("loadLogConfig：默认值、固定目录和调用方显式传入配置", () => {
+  const base = loadLogConfig({ baseDir: "/srv/order" });
   assert.equal(base.mode, "child");
   assert.equal(base.level, "info");
   assert.equal(base.retentionDays, 30);
   assert.equal(base.maxFileMb, 10);
   assert.equal(base.bodyMaxBytes, 16 * 1024);
   assert.equal(base.logDir, path.join("/srv/order", "logs"));
-  assert.deepEqual(resolveLogDirs(base).router, path.join("/srv/order", "logs", "order", "router"));
+  assert.deepEqual(resolveLogDirs(base).router, path.join("/srv/order", "logs", "router"));
+  assert.deepEqual(resolveLogDirs(base).log, path.join("/srv/order", "logs", "log"));
 
-  const custom = loadLogConfig(
-    { ORDER_LOG_MODE: "off", ORDER_LOG_LEVEL: "debug", ORDER_LOG_RETENTION_DAYS: "7", ORDER_LOG_MAX_FILE_MB: "1" },
-    { service: "order", envPrefix: "ORDER_LOG_", baseDir: "/srv/order" },
-  );
+  const custom = loadLogConfig({
+    baseDir: "/srv/order",
+    mode: "off",
+    level: "debug",
+    retentionDays: 7,
+    maxFileMb: 1,
+    bodyMaxBytes: 2048,
+    bodyMaxNodes: 500,
+    redactPaths: "headers.x-private",
+    redactCensor: "***",
+    maxBufferBytes: 1024 * 1024,
+    stdout: true,
+    timezone: "UTC",
+  });
   assert.equal(custom.mode, "off");
   assert.equal(custom.level, "debug");
   assert.equal(custom.retentionDays, 7);
   assert.equal(custom.maxFileMb, 1);
+  assert.equal(custom.bodyMaxBytes, 2048);
+  assert.equal(custom.bodyMaxNodes, 500);
+  assert.equal(custom.redactPaths, "headers.x-private");
+  assert.equal(custom.redactCensor, "***");
+  assert.equal(custom.maxBufferBytes, 1024 * 1024);
+  assert.equal(custom.stdout, true);
+  assert.equal(custom.timezone, "UTC");
 
-  assert.deepEqual(resolveLogDirs({ logDir: "/logs", service: undefined }).router, path.join("/logs", "router"));
-
-  assert.deepEqual(resolveSanitizeLimits({ LOG_BODY_MAX_BYTES: "2048" }), { maxStringBytes: 2048, maxNodes: 2000 });
+  assert.deepEqual(resolveLogDirs({ logDir: "/logs" }).router, path.join("/logs", "router"));
 });
 
 test("级别过滤：低于当前 level 不产生输出", () => {
@@ -228,7 +244,7 @@ test("transform：脱敏 + 从 ts 生成 time + 路由判定", () => {
 
 test("writer：按 dirKey 分目录、按天切文件", async () => {
   const dir = await tempDir();
-  const dirs = resolveLogDirs({ logDir: dir, service: undefined });
+  const dirs = resolveLogDirs({ logDir: dir });
   const writer = new LogWriter({ dirs, maxFileMb: 0 });
 
   const day1 = new Date(2026, 9, 22, 23, 59, 59).getTime();
@@ -245,7 +261,7 @@ test("writer：按 dirKey 分目录、按天切文件", async () => {
 
 test("writer：超过单文件上限切分序号", async () => {
   const dir = await tempDir();
-  const dirs = resolveLogDirs({ logDir: dir, service: "order" });
+  const dirs = resolveLogDirs({ logDir: dir });
   const writer = new LogWriter({ dirs, maxFileMb: 0.00005 });
   const ts = new Date(2026, 9, 22, 10, 0, 0).getTime();
 
@@ -261,7 +277,7 @@ test("writer：超过单文件上限切分序号", async () => {
 
 test("retention：保留最近 30 个日历日，非法文件名不动", async () => {
   const dir = await tempDir();
-  const dirs = resolveLogDirs({ logDir: dir, service: "order" });
+  const dirs = resolveLogDirs({ logDir: dir });
   await mkdir(dirs.router, { recursive: true });
   await mkdir(dirs.log, { recursive: true });
 
@@ -286,7 +302,7 @@ test("retention：保留最近 30 个日历日，非法文件名不动", async (
 
 test("retention：days=0 不清理；目录不存在不报错", async () => {
   const dir = await tempDir();
-  const dirs = resolveLogDirs({ logDir: dir, service: undefined });
+  const dirs = resolveLogDirs({ logDir: dir });
   await mkdir(dirs.router, { recursive: true });
   await writeFile(path.join(dirs.router, "2020-01-01.log"), "{}\n", "utf8");
 
@@ -298,7 +314,7 @@ test("retention：days=0 不清理；目录不存在不报错", async () => {
 
 test("viewer：列表 / 读取 / level 过滤 / 末尾 N 行 / 无半行", async () => {
   const dir = await tempDir();
-  const dirs = resolveLogDirs({ logDir: dir, service: "order" });
+  const dirs = resolveLogDirs({ logDir: dir });
   const writer = new LogWriter({ dirs, maxFileMb: 10 });
   const ts = Date.now();
   const transform = createRecordTransform();
@@ -310,7 +326,7 @@ test("viewer：列表 / 读取 / level 过滤 / 末尾 N 行 / 无半行", async
   }
   await new Promise((resolve) => writer.close(resolve));
 
-  const viewer = viewerOptions(dir, "order");
+  const viewer = viewerOptions(dir);
   const files = await listLogFiles(viewer);
   assert.equal(files.length, 1);
   assert.equal(files[0].logType, "router");

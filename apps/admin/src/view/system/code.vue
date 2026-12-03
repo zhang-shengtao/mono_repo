@@ -1,10 +1,14 @@
 <script setup lang="ts">
-  import type { CodeItem } from "@repo/shared";
+  import type { CodeItem } from "@atoms/shared";
+  import type { TableInstance } from "element-plus";
   import { fetchCodeList, updateCode } from "@/api/code";
-  import type { RouteMenuProps } from "@/utils/perms";
+  import { formatTime } from "@/utils/date";
+  import { usePerms } from "@/composables/usePerms";
+  import { t } from "@/i18";
   defineOptions({ name: "systemCode" });
 
-  defineProps<RouteMenuProps>();
+  const props = withDefaults(defineProps<{ toolbarTarget?: string }>(), { toolbarTarget: "" });
+  const { has } = usePerms();
 
   type BaseColumn = InstanceType<GlobalComponents["MyTable"]>["$props"]["columns"][number];
   type TableColumn<Row> = Omit<BaseColumn, "children" | "prop" | "formatter"> & {
@@ -20,49 +24,85 @@
     { value: "disabled", label: "已禁用" },
   ];
 
+  const PAGE_SIZES = [20, 50, 100, 200];
   const scopeOptions = computed(() => [...new Set(codes.value.map((item) => item.scope))].sort((a, b) => a.localeCompare(b)));
 
   const columns = computed<TableColumn<CodeItem>[]>(() => [
-    { label: "权限码", slot: "code", width: 220 },
-    { label: "名称", slot: "name", minWidth: 120 },
+    { label: t("权限码"), prop: "code", minWidth: 100 },
+    { label: t("名称"), prop: "name", minWidth: 80 },
     {
-      label: "作用域",
+      label: t("作用域"),
       slot: "scope",
-      width: 112,
+      columnKey: "scope",
       filters: scopeOptions.value.map((value) => ({ text: value, value })),
       filterMethod: (value: string, row: CodeItem) => row.scope === value,
     },
-    { label: "备注", slot: "description", minWidth: 210 },
-    { label: "绑定菜单", slot: "bind", minWidth: 140 },
-    { label: "更新时间", slot: "updated", width: 132 },
+    { label: t("备注"), prop: ({ row }) => row.description ?? t("未填写"), minWidth: 210 },
+    { label: t("绑定菜单"), slot: "bind" },
+    { label: t("更新时间"), prop: ({ row }) => formatTime(row.updated_at) },
     {
-      label: "状态",
+      label: t("状态"),
       slot: "status",
-      width: 118,
-      filters: STATUS_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
+      columnKey: "status",
+      filters: STATUS_OPTIONS.map((item) => ({ text: t(item.label), value: item.value })),
       filterMethod: (value: unknown, row: CodeItem) => (String(value) === "enabled" ? !row.is_disabled : row.is_disabled),
     },
-    { label: "操作", slot: "action", width: 96 },
+    { label: t("操作"), slot: "action", align: "center" },
   ]);
 
   const loading = ref(false);
   const codes = ref<CodeItem[]>([]);
   const keyword = ref("");
+  const scopeFilters = ref<string[]>([]);
+  const statusFilters = ref<string[]>([]);
+  const currentPage = ref(1);
+  const pageSize = ref(20);
+  const tableRef = useTemplateRef<TableInstance>("tableRef");
   const statusBusy = reactive(new Set<string>());
 
-  const rows = computed(() => {
+  const filteredRows = computed(() => {
     const kw = keyword.value.trim().toLowerCase();
     return codes.value.filter((item) => {
-      if (!kw) return true;
-      return [item.code, item.name, item.description ?? "", item.bind_menu_title ?? ""].some((value) => value.toLowerCase().includes(kw));
+      if (kw && ![item.code, item.name, item.description ?? "", item.bind_menu_title ?? ""].some((value) => value.toLowerCase().includes(kw))) return false;
+      if (scopeFilters.value.length > 0 && !scopeFilters.value.includes(item.scope)) return false;
+      if (statusFilters.value.length > 0 && !statusFilters.value.some((status) => (status === "enabled" ? !item.is_disabled : item.is_disabled))) return false;
+      return true;
     });
   });
 
-  const hasFilter = computed(() => Boolean(keyword.value.trim()));
+  const pageRows = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value;
+    return filteredRows.value.slice(start, start + pageSize.value);
+  });
+
+  const hasFilter = computed(() => Boolean(keyword.value.trim() || scopeFilters.value.length || statusFilters.value.length));
 
   function resetFilters() {
     keyword.value = "";
+    scopeFilters.value = [];
+    statusFilters.value = [];
+    currentPage.value = 1;
+    tableRef.value?.clearFilter();
   }
+
+  function handleFilterChange(filters: Record<string, string[]>) {
+    scopeFilters.value = filters.scope ?? [];
+    statusFilters.value = filters.status ?? [];
+    currentPage.value = 1;
+  }
+
+  watch(keyword, () => {
+    currentPage.value = 1;
+  });
+
+  watch(pageSize, () => {
+    currentPage.value = 1;
+  });
+
+  watch(filteredRows, (value) => {
+    const lastPage = Math.max(1, Math.ceil(value.length / pageSize.value));
+    if (currentPage.value > lastPage) currentPage.value = lastPage;
+  });
 
   async function loadList() {
     loading.value = true;
@@ -79,12 +119,12 @@
     if (statusBusy.has(row.code)) return;
 
     if (!enabled) {
-      const target = row.bind_menu_id !== null ? `该权限码已绑定菜单「${row.bind_menu_title ?? row.bind_menu_id}」，` : "";
+      const target = row.bind_menu_id !== null ? t("该权限码已绑定菜单「{title}」，", { title: row.bind_menu_title ?? row.bind_menu_id }) : "";
       try {
-        await ElMessageBox.confirm(`${target}禁用后持有该权限的账号将无法调用对应接口。确定禁用「${row.name}」吗？`, "禁用确认", {
+        await ElMessageBox.confirm(`${target}${t("禁用后持有该权限的账号将无法调用对应接口。确定禁用「{name}」吗？", { name: row.name })}`, t("禁用确认"), {
           type: "warning",
-          confirmButtonText: "禁用",
-          cancelButtonText: "取消",
+          confirmButtonText: t("禁用"),
+          cancelButtonText: t("取消"),
         });
       } catch {
         return;
@@ -95,7 +135,7 @@
     try {
       const updated = await updateCode({ code: row.code, is_disabled: !enabled });
       Object.assign(row, updated);
-      ElMessage.success(enabled ? "已启用" : "已禁用");
+      ElMessage.success(t(enabled ? "已启用" : "已禁用"));
     } catch {
       // 请求层已统一提示，开关保持原状态
     } finally {
@@ -122,7 +162,7 @@
       const description = remarkText.value.trim();
       const updated = await updateCode({ code: remarkRow.value.code, description: description || null });
       Object.assign(remarkRow.value, updated);
-      ElMessage.success(description ? "备注已保存" : "备注已清空");
+      ElMessage.success(t(description ? "备注已保存" : "备注已清空"));
       remarkVisible.value = false;
     } catch {
       // 请求层已统一提示，弹窗保持打开方便修改
@@ -136,30 +176,9 @@
     remarkText.value = "";
   }
 
-  const { copy, isSupported: copySupported } = useClipboard({ legacy: true });
-
-  async function copyCode(row: CodeItem) {
-    if (!row.code) return;
-    if (!copySupported.value) {
-      ElMessage.warning("当前浏览器不支持自动复制，请手动选中复制");
-      return;
-    }
-    try {
-      await copy(row.code);
-      ElMessage.success(`已复制 ${row.code}`);
-    } catch {
-      ElMessage.error("复制失败，请手动选中复制");
-    }
-  }
-
-  function formatTime(value?: string | null) {
-    if (!value) return "—";
-    return String(value).replace("T", " ").slice(0, 16);
-  }
-
   function bindTitle(row: { bind_menu_id?: number | null; bind_menu_title?: string | null }) {
     if (row.bind_menu_id === null || row.bind_menu_id === undefined) return "";
-    return row.bind_menu_title ?? `菜单 ${row.bind_menu_id}`;
+    return t(String(row.bind_menu_title ?? t("菜单 {id}", { id: row.bind_menu_id })));
   }
 
   onMounted(() => {
@@ -169,83 +188,77 @@
 
 <template>
   <div class="code-page">
-    <header class="code-toolbar">
-      <el-input v-model="keyword" class="toolbar-search" clearable placeholder="权限码 / 名称 / 备注">
-        <template #prefix><my-icon name="Search" :size="14" /></template>
-      </el-input>
-      <el-button v-if="hasFilter" text @click="resetFilters">清空筛选</el-button>
-      <el-button :loading="loading" @click="loadList">
-        <my-icon name="Refresh" :size="14" class="btn-icon" />
-        刷新
-      </el-button>
-    </header>
+    <teleport :to="props.toolbarTarget" :disabled="!props.toolbarTarget">
+      <header class="code-toolbar">
+        <el-input v-model="keyword" class="toolbar-search" clearable :placeholder="t('权限码 / 名称 / 备注')">
+          <template #prefix><my-icon name="Search" :size="14" /></template>
+        </el-input>
+        <el-button v-if="hasFilter" text @click="resetFilters">{{ t("清空筛选") }}</el-button>
+      </header>
+    </teleport>
 
-    <my-table v-loading="loading" :data="rows" :columns="columns" row-key="code" size="small" border>
-      <template #code="{ row }">
-        <el-tooltip v-if="row.code" content="点击复制权限码" placement="top" :show-after="400">
-          <code class="code-text code-text--copy" @click="copyCode(row)">{{ row.code }}</code>
-        </el-tooltip>
-      </template>
-
-      <template #name="{ row }">
-        <span class="cell-text ellipsis">{{ row.name }}</span>
-      </template>
-
+    <my-table ref="tableRef" v-loading="loading" :data="pageRows" :columns="columns" row-key="code" size="small" border @filter-change="handleFilterChange">
       <template #scope="{ row }">
         <el-tag v-if="row.scope" size="small" effect="plain" class="scope-tag">{{ row.scope }}</el-tag>
         <span v-else class="cell-muted">—</span>
       </template>
 
-      <template #description="{ row }">
-        <el-tooltip v-if="row.description" :content="row.description" placement="top" :show-after="400">
-          <span class="cell-text ellipsis">{{ row.description }}</span>
-        </el-tooltip>
-        <span v-else class="cell-muted">未填写</span>
-      </template>
-
       <template #bind="{ row }">
-        <el-tooltip v-if="bindTitle(row)" :content="`已绑定菜单「${bindTitle(row)}」`" placement="top" :show-after="400">
+        <el-tooltip v-if="bindTitle(row)" :content="t('已绑定菜单「{title}」', { title: bindTitle(row) })" placement="top" :show-after="400">
           <el-tag size="small" type="warning" effect="plain" class="bind-tag">{{ bindTitle(row) }}</el-tag>
         </el-tooltip>
-        <span v-else class="cell-muted">未绑定</span>
+        <span v-else class="cell-muted">{{ t("未绑定") }}</span>
       </template>
 
       <template #status="{ row }">
         <span class="status-cell">
-          <el-switch :model-value="!row.is_disabled" size="small" :loading="statusBusy.has(row.code)" :disabled="statusBusy.has(row.code)" @change="(value) => toggleStatus(row, Boolean(value))" />
-          <span class="status-text" :class="{ 'is-off': row.is_disabled }">{{ row.is_disabled ? "已禁用" : "启用中" }}</span>
+          <el-switch
+            v-if="has('system:code:put')"
+            :model-value="!row.is_disabled"
+            size="small"
+            :loading="statusBusy.has(row.code)"
+            :disabled="statusBusy.has(row.code)"
+            @change="(value) => toggleStatus(row, Boolean(value))"
+          />
+          <span class="status-text" :class="{ 'is-off': row.is_disabled }">{{ t(row.is_disabled ? "已禁用" : "启用中") }}</span>
         </span>
       </template>
-
-      <template #updated="{ row }">
-        <span class="time-text">{{ formatTime(row.updated_at) }}</span>
-      </template>
-
       <template #action="{ row }">
-        <el-button link type="primary" size="small" @click="openRemark(row)">修改备注</el-button>
+        <el-button v-if="has('system:code:put')" link type="primary" size="small" @click="openRemark(row)">{{ t("修改备注") }}</el-button>
       </template>
 
       <template #empty>
-        <el-empty :description="codes.length > 0 ? '没有匹配的权限码，试试换个关键词或清空筛选' : '暂无权限码，请先执行 pnpm db:seed:permissions'" :image-size="80">
-          <el-button v-if="hasFilter" size="small" @click="resetFilters">清空筛选</el-button>
+        <el-empty :description="codes.length > 0 ? t('没有匹配的权限码，试试换个关键词或清空筛选') : t('暂无权限码，请先执行 pnpm db:seed:permissions')" :image-size="80">
+          <el-button v-if="hasFilter" size="small" @click="resetFilters">{{ t("清空筛选") }}</el-button>
         </el-empty>
       </template>
     </my-table>
 
-    <el-dialog v-model="remarkVisible" title="修改备注" width="520px" top="12vh" draggable :close-on-click-modal="false" append-to-body @closed="handleRemarkClosed">
+    <div class="code-pagination">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="PAGE_SIZES"
+        :total="filteredRows.length"
+        layout="total, sizes, prev, pager, next, jumper"
+        background
+      />
+    </div>
+
+    <el-dialog v-model="remarkVisible" :title="t('修改备注')" width="520px" top="12vh" draggable :close-on-click-modal="false" append-to-body @closed="handleRemarkClosed">
       <div v-if="remarkRow" class="remark-head">
         <code class="code-text">{{ remarkRow.code }}</code>
         <span class="remark-name">{{ remarkRow.name }}</span>
         <el-tag size="small" effect="plain">{{ remarkRow.scope }}</el-tag>
       </div>
 
-      <el-input v-model="remarkText" type="textarea" :rows="4" maxlength="255" show-word-limit resize="none" placeholder="这条权限码的用途、影响范围、注意事项…" />
+      <el-input v-model="remarkText" type="textarea" :rows="4" maxlength="255" show-word-limit resize="none" :placeholder="t('这条权限码的用途、影响范围、注意事项…')" />
 
-      <p class="remark-tip">备注只做说明，不参与权限校验；是否放行取决于列表里的启用开关。</p>
+      <p class="remark-tip">{{ t("备注只做说明，不参与权限校验；是否放行取决于列表里的启用开关。") }}</p>
 
       <template #footer>
-        <el-button @click="remarkVisible = false">取消</el-button>
-        <el-button type="primary" :loading="remarkSaving" @click="saveRemark">保存</el-button>
+        <el-button @click="remarkVisible = false">{{ t("取消") }}</el-button>
+        <el-button v-if="has('system:code:put')" type="primary" :loading="remarkSaving" @click="saveRemark">{{ t("保存") }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -263,6 +276,11 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
+  }
+
+  .code-pagination {
+    display: flex;
     justify-content: flex-end;
   }
 

@@ -1,4 +1,4 @@
-import type { AdminProfile, LoginBody, LoginResult } from "@repo/shared";
+import type { AdminProfile, LoginBody, LoginResult } from "@atoms/shared";
 import { fetchProfile, fetchRoutes, login as loginApi, logout as logoutApi } from "@/api/auth";
 import router from "@/router";
 import { buildRoutes, type AppMenuNode } from "@/router/dynamic";

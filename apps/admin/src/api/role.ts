@@ -1,4 +1,4 @@
-import type { CreateRoleBody, RoleItem, RoleListQuery, RoleListResult, RoleMenuScope, UpdateRoleBody } from "@repo/shared";
+import type { CreateRoleBody, RoleItem, RoleListQuery, RoleListResult, RoleMenuScope, UpdateRoleBody } from "@atoms/shared";
 import { http } from "@/utils/request";
 
 export function fetchRoleList(params?: RoleListQuery) {

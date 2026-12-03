@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 import { menuMetaSchema, menuTypeSchema, type MenuMeta, type MenuType } from "./admin-menu.js";
 
 /**
- * 「我的菜单」（GET /admin/auth/routes）前后端契约。
+ * 「我的菜单」（GET /api/auth/routes）前后端契约。
  *
  * 和 admin-menu.ts 的 MenuNode 的区别：这里是**按登录人过滤后**的菜单，只保留前端渲染需要的字段
  * （去掉 created_at / updated_at / is_disabled —— 能下发的都是启用中的），并且包含按钮节点：
@@ -35,7 +35,7 @@ export const authMenuNodeSchema: z.ZodType<AuthMenuNode> = z.object({
   },
 });
 
-/** GET /admin/auth/routes 的响应 */
+/** GET /api/auth/routes 的响应 */
 export interface AdminRouteResult {
   list: AuthMenuNode[];
 }

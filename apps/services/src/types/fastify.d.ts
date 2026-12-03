@@ -10,7 +10,7 @@ import type {
 import type { FastifyRedis } from "@fastify/redis";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import type { BusinessCode } from "@repo/shared";
+import type { BusinessCode } from "@atoms/shared";
 import type { AdminUser } from "@/db/admin_user";
 import type { PermissionCode } from "@/permissions";
 import type { JwtPayload, JwtRealm, RouteAuthConfig } from "@/types/auth";

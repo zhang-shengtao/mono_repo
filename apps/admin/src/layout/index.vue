@@ -7,6 +7,7 @@
   import Command from "./setting/Command.vue";
   import SettingPanel from "./setting/index.vue";
   import layoutData from "@/layout";
+  import { locale, t } from "@/i18";
   const userStore = userPinia();
   layoutData.userInfo = userStore.userInfo;
   layoutData.menuList = userStore.menuList;
@@ -19,7 +20,7 @@
     }
     const title = route.meta?.title;
     if (!title || !route.name || route.meta?.hidden) return;
-    const tab = { path: route.path, name: String(route.name), title: String(title), key: "" };
+    const tab = { path: route.path, name: String(route.name), title: t(String(title)), key: "" };
     const exist = layoutData.tabs.find((item) => item.path === tab.path);
     if (exist) exist.title = tab.title;
     else layoutData.tabs.push(tab);
@@ -35,6 +36,7 @@
   );
 
   watch(() => layoutData.isShowTabs, collectTab);
+  watch(locale, collectTab);
   const isMixChildless = computed(() => layoutData.layoutStyle === "mix" && !layoutData.isMobile && layoutData.getModuleMenus(route.path).length === 0);
   const rootClass = computed(() => ({
     "is-collapse": layoutData.isCollapse,

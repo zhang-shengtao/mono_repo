@@ -48,7 +48,6 @@ async function main(): Promise<void> {
   if (timezone) process.env.TZ = timezone;
 
   const logDir = path.resolve(readArg(argv, "log-dir") ?? "logs");
-  const service = readArg(argv, "service");
   const retentionDays = Number(readArg(argv, "retention-days") ?? 30);
   const maxFileMb = Number(readArg(argv, "max-file-mb") ?? 10);
   const parentPid = Number(readArg(argv, "parent-pid") ?? 0);
@@ -58,7 +57,7 @@ async function main(): Promise<void> {
     .filter(Boolean);
   const redactCensor = readArg(argv, "redact-censor") ?? "[Redacted]";
 
-  const dirs = resolveLogDirs({ logDir, service });
+  const dirs = resolveLogDirs({ logDir });
   mkdirSync(dirs.router, { recursive: true });
   mkdirSync(dirs.log, { recursive: true });
 

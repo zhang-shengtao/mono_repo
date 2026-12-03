@@ -7,7 +7,6 @@ export interface RouteSource {
   component?: RouteRecordRaw["component"];
 
   meta: RouteMeta;
-  props?: Record<string, unknown>;
   redirect?: RouteRecordRaw["redirect"];
 
   isLayout: boolean;
@@ -27,7 +26,6 @@ function walk(routes: RouteRecordRaw[], parentAbs: string) {
       name: route.name ? String(route.name) : undefined,
       component: route.component,
       meta: route.meta ?? {},
-      props: route.props && typeof route.props === "object" ? (route.props as Record<string, unknown>) : undefined,
       redirect: route.redirect,
       isLayout,
     });

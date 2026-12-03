@@ -10,7 +10,6 @@ const FORWARDED_ENV_KEYS = ["SystemRoot", "windir", "SystemDrive", "TEMP", "TMP"
 
 export interface ChildLaunchOptions {
   logDir: string;
-  service?: string;
   retentionDays: number;
   maxFileMb: number;
   redactPaths?: string;
@@ -39,7 +38,6 @@ export function buildChildArgs(entry: string, options: ChildLaunchOptions): stri
     "--parent-pid",
     String(process.pid),
   ];
-  if (options.service) args.push("--service", options.service);
   if (options.redactPaths) args.push("--redact-paths", options.redactPaths);
   if (options.redactCensor) args.push("--redact-censor", options.redactCensor);
   return args;
@@ -65,7 +63,7 @@ export function resolveChildEntry(explicit?: string): string | null {
 
   try {
     const require = createRequire(import.meta.url);
-    candidates.push(path.join(path.dirname(require.resolve("@repo/logger")), "child-main.js"));
+    candidates.push(path.join(path.dirname(require.resolve("@atoms/logger")), "child-main.js"));
   } catch {}
 
   candidates.push(path.join(here, "child-main.js"));

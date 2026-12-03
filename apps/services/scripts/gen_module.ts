@@ -36,7 +36,7 @@ export default async function ${camelName}Routes(fastify: FastifyInstance) {
 
 await writeNewFile(
   path.join(moduleDir, `${moduleName}.schema.ts`),
-  `import { responseSchema, errorResponseSchema } from "@repo/shared";
+  `import { responseSchema, errorResponseSchema } from "@atoms/shared";
 import { z } from "zod/v4";
 import type { RouteAuthConfig } from "@/types/auth";
 

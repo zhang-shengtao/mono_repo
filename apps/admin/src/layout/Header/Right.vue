@@ -4,6 +4,7 @@
   import { ElMessageBox } from "element-plus";
   import layoutData from "@/layout";
   import { userPinia } from "@/pinia";
+  import { locale, setLocale, t } from "@/i18";
 
   const router = useRouter();
   const userStore = userPinia();
@@ -23,7 +24,7 @@
     {
       key: "search",
       icon: "Search",
-      tip: "搜索菜单 (Ctrl + K)",
+      tip: t("搜索菜单 (Ctrl + K)"),
       run: () => {
         layoutData.commandOpen = true;
       },
@@ -31,29 +32,21 @@
     {
       key: "fullscreen",
       icon: isFullscreen.value ? "Aim" : "FullScreen",
-      tip: isFullscreen.value ? "退出全屏" : "全屏",
+      tip: isFullscreen.value ? t("退出全屏") : t("全屏"),
       run: () => toggleFullscreen(),
     },
     {
       key: "theme",
       icon: layoutData.isDark ? "Sunny" : "Moon",
-      tip: layoutData.isDark ? "切换到浅色" : "切换到深色",
+      tip: layoutData.isDark ? t("切换到浅色") : t("切换到深色"),
       run: () => {
         layoutData.theme = layoutData.isDark ? "light" : "dark";
       },
     },
     {
-      key: "material",
-      icon: layoutData.material === "glass" ? "MagicStick" : "Grid",
-      tip: layoutData.material === "glass" ? "切换纯色材质" : "切换玻璃材质",
-      run: () => {
-        layoutData.material = layoutData.material === "glass" ? "solid" : "glass";
-      },
-    },
-    {
       key: "setting",
       icon: "Setting",
-      tip: "外观设置",
+      tip: t("外观设置"),
       run: () => {
         layoutData.isSettingOpen = true;
       },
@@ -63,14 +56,19 @@
   const actions = computed(() => (layoutData.isMobile ? allActions.value.filter((item) => item.key === "search") : allActions.value));
 
   async function onCommand(command: string | number | object) {
+    if (command === "zh-TW" || command === "en") {
+      setLocale(command);
+      return;
+    }
+
     if (command === "setting" || command === "appearance") layoutData.isSettingOpen = true;
     if (command !== "logout") return;
 
     try {
-      await ElMessageBox.confirm("退出后需要重新登录才能继续使用后台", "确认退出登录？", {
+      await ElMessageBox.confirm(t("退出后需要重新登录才能继续使用后台"), t("确认退出登录？"), {
         type: "warning",
-        confirmButtonText: "退出登录",
-        cancelButtonText: "取消",
+        confirmButtonText: t("退出登录"),
+        cancelButtonText: t("取消"),
       });
     } catch {
       return;
@@ -80,7 +78,7 @@
 
     layoutData.tabs = [];
     layoutData.keepAlives.splice(0, layoutData.keepAlives.length);
-    ElMessage.success("已退出登录");
+    ElMessage.success(t("已退出登录"));
     await router.replace({ name: "login" }).catch(() => {});
   }
 </script>
@@ -96,6 +94,18 @@
     <span class="header-divider" aria-hidden="true" />
 
     <el-dropdown trigger="click" @command="onCommand">
+      <button type="button" class="language-switch" :aria-label="locale === 'en' ? t('English') : t('繁體中文')">
+        {{ locale === "en" ? "EN" : "繁" }}
+      </button>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item command="zh-TW">繁體中文</el-dropdown-item>
+          <el-dropdown-item command="en">English</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
+
+    <el-dropdown trigger="click" @command="onCommand">
       <button type="button" class="header-user">
         <el-avatar :size="24" class="header-avatar">{{ avatarText }}</el-avatar>
         <span class="header-user-name">{{ layoutData.userInfo.nickname }}</span>
@@ -104,9 +114,9 @@
 
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item command="setting">系统设置</el-dropdown-item>
-          <el-dropdown-item command="appearance">外观设置</el-dropdown-item>
-          <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+          <el-dropdown-item command="setting">{{ t("系统设置") }}</el-dropdown-item>
+          <el-dropdown-item command="appearance">{{ t("外观设置") }}</el-dropdown-item>
+          <el-dropdown-item divided command="logout">{{ t("退出登录") }}</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
@@ -127,6 +137,26 @@
     height: 16px;
     margin: 0 6px;
     background-color: color-mix(in srgb, var(--app-text-3) 22%, transparent);
+  }
+
+  .language-switch {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--app-text-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      background-color var(--app-dur) var(--app-ease),
+      border-color var(--app-dur) var(--app-ease);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--app-primary) 22%, transparent);
+      background-color: color-mix(in srgb, var(--app-primary) 8%, transparent);
+    }
   }
 
   .header-user {

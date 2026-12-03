@@ -3,13 +3,14 @@
 
   import layoutData from "@/layout";
   import type { AppMenuNode } from "@/router/dynamic";
+  import { t } from "@/i18";
 
   const router = useRouter();
 
   interface CommandItem {
     key: string;
     title: string;
-    group: "页面" | "操作";
+    group: string;
     icon?: string;
     run: () => void;
   }
@@ -29,8 +30,8 @@
   const pageItems = computed<CommandItem[]>(() =>
     flattenMenus(layoutData.menuList).map((item) => ({
       key: `page:${item.path}`,
-      title: String(item.meta?.title ?? item.path),
-      group: "页面" as const,
+      title: t(String(item.meta?.title ?? item.path)),
+      group: t("页面"),
       icon: item.meta?.icon,
       run: () => {
         if (item.path.startsWith("http")) window.open(item.path, "_blank", "noopener");
@@ -39,11 +40,11 @@
     })),
   );
 
-  const actionItems: CommandItem[] = [
+  const actionItems = computed<CommandItem[]>(() => [
     {
       key: "act-theme",
-      title: "切换明暗主题",
-      group: "操作",
+      title: t("切换明暗主题"),
+      group: t("操作"),
       icon: "Moon",
       run: () => {
         layoutData.theme = layoutData.isDark ? "light" : "dark";
@@ -51,8 +52,8 @@
     },
     {
       key: "act-material",
-      title: "切换材质（玻璃 / 纯色）",
-      group: "操作",
+      title: t("切换材质（玻璃 / 纯色）"),
+      group: t("操作"),
       icon: "MagicStick",
       run: () => {
         layoutData.material = layoutData.material === "glass" ? "solid" : "glass";
@@ -60,8 +61,8 @@
     },
     {
       key: "act-collapse",
-      title: "收起 / 展开侧栏",
-      group: "操作",
+      title: t("收起 / 展开侧栏"),
+      group: t("操作"),
       icon: "Fold",
       run: () => {
         layoutData.isCollapse = !layoutData.isCollapse;
@@ -69,8 +70,8 @@
     },
     {
       key: "act-setting",
-      title: "打开外观设置",
-      group: "操作",
+      title: t("打开外观设置"),
+      group: t("操作"),
       icon: "Setting",
       run: () => {
         layoutData.isSettingOpen = true;
@@ -78,8 +79,8 @@
     },
     {
       key: "act-layout-side",
-      title: "布局：侧栏",
-      group: "操作",
+      title: t("布局：侧栏"),
+      group: t("操作"),
       icon: "Grid",
       run: () => {
         layoutData.layoutStyle = "side";
@@ -87,8 +88,8 @@
     },
     {
       key: "act-layout-top",
-      title: "布局：顶部",
-      group: "操作",
+      title: t("布局：顶部"),
+      group: t("操作"),
       icon: "Grid",
       run: () => {
         layoutData.layoutStyle = "top";
@@ -96,17 +97,17 @@
     },
     {
       key: "act-layout-mix",
-      title: "布局：混合",
-      group: "操作",
+      title: t("布局：混合"),
+      group: t("操作"),
       icon: "Grid",
       run: () => {
         layoutData.layoutStyle = "mix";
       },
     },
-  ];
+  ]);
 
   const result = computed<CommandItem[]>(() => {
-    const all = [...actionItems, ...pageItems.value];
+    const all = [...actionItems.value, ...pageItems.value];
     const kw = keyword.value.trim().toLowerCase();
     if (!kw) return all;
     return all.filter((item) => item.title.toLowerCase().includes(kw));
@@ -174,7 +175,7 @@
       <div class="app-command-panel">
         <div class="command-search">
           <my-icon name="Search" :size="16" color="var(--app-text-3)" />
-          <input ref="inputRef" v-model="keyword" class="command-input" placeholder="搜索页面或操作…" />
+          <input ref="inputRef" v-model="keyword" class="command-input" :placeholder="t('搜索页面或操作…')" />
           <kbd class="command-kbd">ESC</kbd>
         </div>
 
@@ -193,7 +194,7 @@
             <span class="command-group">{{ item.group }}</span>
           </button>
 
-          <p v-if="!result.length" class="command-empty">没有匹配的结果</p>
+          <p v-if="!result.length" class="command-empty">{{ t("没有匹配的结果") }}</p>
         </div>
       </div>
     </div>

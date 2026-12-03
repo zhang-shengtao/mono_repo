@@ -9,22 +9,10 @@ export default [
     redirect: "/system/setting",
     children: [
       {
-        path: "menu",
-        name: "systemMenu",
-        meta: { title: "菜单管理", icon: "Menu" },
-        component: () => import("@/view/system/menu.vue"),
-      },
-      {
-        path: "code",
-        name: "systemCode",
-        meta: { title: "权限码管理", icon: "Key" },
-        component: () => import("@/view/system/code.vue"),
-      },
-      {
-        path: "roles",
-        name: "systemRoles",
-        meta: { title: "角色管理", icon: "UserFilled" },
-        component: () => import("@/view/system/roles.vue"),
+        path: "permissions",
+        name: "systemPermissions",
+        meta: { title: "权限管理", icon: "Key" },
+        component: () => import("@/view/system/permissions.vue"),
       },
       {
         path: "user",

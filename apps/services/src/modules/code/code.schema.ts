@@ -1,4 +1,4 @@
-import { codeItemSchema, codeListQuerySchema, codeListResultSchema, errorResponseSchema, responseSchema, updateCodeBodySchema } from "@repo/shared";
+import { codeItemSchema, codeListQuerySchema, codeListResultSchema, errorResponseSchema, responseSchema, updateCodeBodySchema } from "@atoms/shared";
 import type { RouteAuthConfig } from "@/types/auth";
 import { PERMISSIONS } from "@/permissions";
 

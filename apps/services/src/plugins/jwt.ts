@@ -1,7 +1,7 @@
 import fastifyJwt from "@fastify/jwt";
 import fp from "fastify-plugin";
 import { and, eq } from "drizzle-orm";
-import { BusinessCode } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { env } from "@/core/env";
 import { adminUser, type AdminUser } from "@/db/admin_user";
@@ -9,6 +9,7 @@ import { code } from "@/db/code";
 import { permissions } from "@/db/permissions";
 import type { PermissionCode } from "@/permissions";
 import type { CachedAuthUser, JwtPayload, JwtRealm, RouteAuthConfig } from "@/types/auth";
+import { redisKeys } from "@/utils/redis_keys";
 
 interface RealmDefinition {
   secret: string;
@@ -103,7 +104,7 @@ function verifyToken(fastify: FastifyInstance, realm: JwtRealm, authorization: s
 }
 
 async function readSession(fastify: FastifyInstance, uid: string): Promise<CachedAuthUser> {
-  const cached = await fastify.redis.get(uid);
+  const cached = await fastify.redis.get(redisKeys.adminSession(uid));
   if (!cached) {
     throw new AppError(BusinessCode.UNAUTHORIZED, "授权失败请登录");
   }

@@ -45,9 +45,9 @@ export interface TailOptions extends ViewerOptions {
   grep?: string;
 }
 
-/** 便捷构造：从 logDir + service 得到 ViewerOptions（CLI / admin 共用） */
-export function viewerOptions(logDir: string, service?: string): ViewerOptions {
-  return { dirs: resolveLogDirs({ logDir, service }) };
+/** 便捷构造：从 logDir 得到 ViewerOptions（CLI / admin 共用） */
+export function viewerOptions(logDir: string): ViewerOptions {
+  return { dirs: resolveLogDirs({ logDir }) };
 }
 
 export async function listLogFiles(options: ViewerOptions): Promise<LogFileInfo[]> {

@@ -1,4 +1,4 @@
-/** 空 sink：LOG_MODE=off 与测试用。让"关闭日志"也是一个合法实现，而不是到处写 if。 */
+/** 空 sink：mode=off 与测试用。让"关闭日志"也是一个合法实现，而不是到处写 if。 */
 import type { LogSink, SinkStats } from "./types.js";
 
 export function createOffSink(): LogSink {

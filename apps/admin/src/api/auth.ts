@@ -1,4 +1,4 @@
-import type { AdminProfile, AdminRouteResult, CaptchaResult, LoginBody, LoginResult } from "@repo/shared";
+import type { AdminProfile, AdminRouteResult, CaptchaResult, LoginBody, LoginResult } from "@atoms/shared";
 import { http, type RequestOptions } from "@/utils/request";
 
 export function fetchCaptcha(options?: RequestOptions) {

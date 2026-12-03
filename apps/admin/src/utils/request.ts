@@ -1,4 +1,4 @@
-import type { ApiResponse } from "@repo/shared";
+import type { ApiResponse } from "@atoms/shared";
 import { ElMessage } from "element-plus";
 import { ofetch, type FetchOptions } from "ofetch";
 import { getStorage, removeStorage, setStorage } from "@/utils/storage";

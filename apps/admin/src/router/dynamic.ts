@@ -1,5 +1,5 @@
 import type { RouteMeta, RouteRecordRaw } from "vue-router";
-import type { AuthMenuNode } from "@repo/shared";
+import type { AuthMenuNode } from "@atoms/shared";
 import { isExternal, resolveMenuPath } from "./path";
 import { findRouteSource } from "./registry";
 
@@ -117,7 +117,8 @@ function buildNode(node: AuthMenuNode, parentAbs: string): BuiltNode | null {
   }
 
   const buttons = (node.children ?? []).filter((child) => child.type === "button");
-  const meta = mergeMeta(source.meta, node, false);
+  const permissions = Array.from(new Set([node.permission, ...buttons.map((button) => button.permission)].filter((code): code is string => Boolean(code))));
+  const meta = { ...mergeMeta(source.meta, node, false), permissions };
 
   return {
     top: topPage,
@@ -126,8 +127,6 @@ function buildNode(node: AuthMenuNode, parentAbs: string): BuiltNode | null {
       name: source.name,
       component: source.component,
       meta,
-
-      props: { ...(source.props ?? {}), menu: node, buttons },
     } as RouteRecordRaw,
     menu: { path: source.path, name: source.name, meta },
   };

@@ -10,7 +10,7 @@ import {
   userListResultSchema,
   userPermissionBodySchema,
   userPermissionDetailSchema,
-} from "@repo/shared";
+} from "@atoms/shared";
 import type { RouteAuthConfig } from "@/types/auth";
 import { PERMISSIONS } from "@/permissions";
 

@@ -12,10 +12,10 @@ pnpm workspace 管理的前后端一体仓库：一个 `apps/services`（Fastify
 │   │   ├── scripts/         # build / gen_module（db 的种子/push 脚本在 src/db/script，才编得进 dist）
 │   │   ├── .env（不入库） .env.example
 │   │   ├── tsconfig.json
-│   │   └── README.md        # 后端详细文档（文中的 npm run 换成 pnpm --filter @repo/services run）
+│   │   └── README.md        # 后端详细文档（单包命令在 apps/services 目录执行）
 │   └── admin/               # Vue 3 + Vite + Element Plus 管理后台模板（登录已通，业务页只保留骨架与占位文字）
 ├── packages/
-│   └── shared/              # @repo/shared：业务码 / 统一响应 schema（前端拦截器用）
+│   └── shared/              # @atoms/shared：业务码 / 统一响应 schema（前端拦截器用）
 ├── docs/
 │   └── MONOREPO_MIGRATION.md  # 本次迁移的完整手册（含坑位说明）
 ├── pnpm-workspace.yaml
@@ -37,36 +37,24 @@ pnpm dev                     # turbo 先构建依赖包，再并行起 shared --
 
 - API：http://localhost:3000（**端口以 `apps/services/.env` 的 `PORT` 为准**，模板里是 3000）
 - 接口文档：http://localhost:3000/docs
-- 管理后台：http://localhost:5173（`pnpm dev:admin`，已代理 `/admin`、`/api` 到上面的 API 端口）
+- 管理后台：http://localhost:5173（在 `apps/admin` 目录运行 `pnpm dev`，已代理 `/api` 到上面的 API 端口）
 
 ## 常用命令
 
 所有跨包编排都走 Turborepo（`turbo.json`），带依赖拓扑 + 增量缓存。
 
-| 命令                                    | 等价 turbo 命令                     | 说明                                                                     |
-| --------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`                              | `turbo dev`                         | 同时起 shared 监听 + services 热重启                                     |
-| `pnpm dev:services`                     | `turbo dev --filter=@repo/services` | 只起 services                                                            |
-| `pnpm dev:admin`                        | `turbo dev --filter=@repo/admin`    | 只起 admin（Vite，5173）                                                 |
-| `pnpm build`                            | `turbo build`                       | 按依赖顺序构建（shared 先，services 后）                                 |
-| `pnpm typecheck`                        | `turbo typecheck`                   | 所有包的类型检查                                                         |
-| `pnpm start`                            | —                                   | 进 `apps/services/dist` 跑 `npm start`（`prestart` 自动同步表结构）      |
-| `pnpm check`                            | —                                   | Prettier 校验 + 类型检查                                                 |
-| `pnpm format`                           | —                                   | 格式化整个仓库                                                           |
-| `pnpm gen:module <name>`                | —                                   | 生成业务模块脚手架                                                       |
-| `pnpm db:push`                          | —                                   | **改完表结构就跑它**：`drizzle-kit push`，schema 与库 diff 后执行 DDL    |
-| `pnpm db:push:dist`                     | —                                   | 跑 `dist/` 里的同款 `db:push`（验证产物侧，需先注入 `APP_DATABASE_URL`） |
-| `pnpm db:seed:admin`                    | —                                   | 初始化管理员账号                                                         |
-| `pnpm db:seed:permissions`              | —                                   | 同步权限码种子                                                           |
-| `pnpm prepare:hooks`                    | —                                   | 启用 `.githooks/pre-commit`                                              |
-| `pnpm --filter @repo/services <script>` | —                                   | 在 services 包内跑任意脚本                                               |
+| 根目录命令       | 说明                                 |
+| ---------------- | ------------------------------------ |
+| `pnpm dev`       | 同时起 shared 监听 + services 热重启 |
+| `pnpm build`     | 按序构建，并汇总产物到根目录 `dist/` |
+| `pnpm typecheck` | 所有包的类型检查                     |
+| `pnpm check`     | Prettier 校验 + 类型检查             |
+| `pnpm format`    | 格式化整个仓库                       |
 
-> `db:*` / `gen:module` 故意留在 `pnpm --filter`：它们是一次性、有副作用或部署期的命令，
-> 走 turbo 只会白白算 hash、还有被缓存「跳过」的风险。
->
-> `start` 是唯一例外：它不定义在 services 包里，而是 `npm --prefix apps/services/dist start` ——
-> 直接跑 `dist/package.json` 自己的脚本，这样 `prestart`（`db:push` + 权限码种子）才会生效。
->
+单独运行某个包的脚本时，进入对应目录执行，例如在 `apps/services` 运行 `pnpm dev`、`pnpm db:push`
+或 `pnpm gen:module <name>`，在 `apps/admin` 运行 `pnpm dev`。运行部署产物则在 `apps/services/dist`
+目录执行 `npm start`。
+
 > **表结构同步只有一条命令：`db:push` = `drizzle-kit push`。** 开发和生产用的是同一个机制
 > （schema ↔ 活库 diff，然后直接执行 DDL），差别只有 schema 从哪儿读：仓库读 `src/db/*.ts`，
 > 产物读编译后的 `db/*.js`（`dist/drizzle.config.mjs` 由 build 生成）。
@@ -78,9 +66,9 @@ pnpm dev                     # turbo 先构建依赖包，再并行起 shared --
 > PostgreSQL 就会拒绝 `DROP DATABASE`。连接切到 `postgres` 库后执行
 > `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'your_db' AND pid <> pg_backend_pid();`
 > 再 `DROP DATABASE your_db;`（PG 13+ 也可以直接 `DROP DATABASE your_db WITH (FORCE);`），
-> 之后用 `pnpm db:push` + `db:seed:permissions` + `db:seed:admin` 重建。
-> 另外 `pnpm dev:services` 启动时已经带 `db:push` + `db:seed:permissions`，
-> 只有管理员种子（`db:seed:admin`）需要单独跑。
+> 之后进入 `apps/services` 目录运行 `pnpm db:push`、`pnpm db:seed:permissions` 和
+> `pnpm db:seed:admin` 重建。`pnpm dev` 启动 services 时已经带 `db:push` 和
+> `db:seed:permissions`，只有管理员种子需要单独跑。
 
 ### Turborepo 缓存
 
@@ -99,23 +87,24 @@ pnpm dev                     # turbo 先构建依赖包，再并行起 shared --
 
 - 第二次跑 `pnpm build` 没改任何源码时会直接命中缓存：`2 cached, 16ms >>> FULL TURBO`
 - 命中缓存时 turbo 会把 `dist/**` 从缓存还原，不用重跑 tsc
+- 构建结束后，`dist/admin/` 和 `dist/services/` 分别是前端与后端产物；应用原本的 `apps/*/dist/` 也会保留
 - `dev` 是常驻任务，必须 `"cache": false` + `"persistent": true`，否则 turbo 会等它退出
 - 新增一个「需要按依赖顺序跑」的任务，就往 `turbo.json` 的 `tasks` 里加一条，再在根 `package.json` 挂个 `turbo <任务名>`
 - 本地缓存落在 `.turbo/`（已 gitignore），想强制重跑：`pnpm build --force` 或删掉 `.turbo/`
 
 ## 约定（重要）
 
-1. **包命名**：`@repo/*`，`apps/*` 是可部署应用，`packages/*` 是被引用的库。
+1. **包命名**：`@atoms/*`，`apps/*` 是可部署应用，`packages/*` 是被引用的库。
 2. **共享代码边界**：`packages/shared` 不允许依赖 `fastify`。Fastify 的模块增强
    （`apps/services/src/types/fastify.d.ts`）必须留在 services 里。
 3. **shared 的相对导入必须带 `.js` 后缀**（哪怕源码是 `.ts`）。它的 tsconfig 用
    `module: NodeNext`，产物要被 Node 原生 ESM 直接加载，Node 不给补扩展名。
-4. **不要给 `@repo/shared` 配 tsconfig `paths`**。它是真实包，靠 `node_modules` 软链 +
+4. **不要给 `@atoms/shared` 配 tsconfig `paths`**。它是真实包，靠 `node_modules` 软链 +
    `package.json#exports` 解析。写成 paths 会让 `tsc-alias` 把 import 改写成指向包外
    源码的相对路径，`dist` 直接跑不起来。
 5. **`@/*` 别名只属于 services**，定义在 `apps/services/tsconfig.json`，不要提到根 `tsconfig.base.json`。
 6. **共享包改完要重新 build**：`pnpm dev` 已经带了 `tsc --watch`；单独跑别的东西前先
-   `pnpm --filter @repo/shared build`，否则 services 会报 `ERR_MODULE_NOT_FOUND: @repo/shared`。
+   `pnpm --filter @atoms/shared build`，否则 services 会报 `ERR_MODULE_NOT_FOUND: @atoms/shared`。
 
 7. **`tsc-alias` 锁定在 `1.9.1`（精确版本，不要加 `^`）**。1.9.2+ 的 `--resolve-full-paths`
    会把裸包名也补全成 `zod/v4/index.js`、`drizzle-orm/pg-core/index.js`，这些子路径不在对方的 `exports`
@@ -136,16 +125,16 @@ pnpm dev                     # turbo 先构建依赖包，再并行起 shared --
    （现在有 `prettier` 和 `turbo`，以后 `eslint` / `vitest` 这类）；被某个包自己的 script 调用的工具（`tsx`、
    `tsc-alias`、各包的 `typescript`）留在该包，版本要统一就加进 `catalog:`，不要提根。
 
-10. **跨包编排走 turbo，别手写 `pnpm -r` / `pnpm --filter` 串流程**。需要按依赖顺序执行的任务写进
-    `turbo.json` 的 `tasks`（带 `dependsOn: ["^build"]`），根 `package.json` 只做 `turbo <任务名>` 转发。
-    一次性 / 有副作用 / 部署期的命令（`db:*`、`gen:module`）留在 `pnpm --filter`；`start` 则直接进 `dist/` 跑 dist 自己的脚本。都不进 turbo。
+10. **跨包编排走 turbo，包内脚本在对应包目录执行**。需要按依赖顺序执行的跨包任务写进
+    `turbo.json` 的 `tasks`（带 `dependsOn: ["^build"]`），根 `package.json` 只保留全仓命令转发。
+    一次性、有副作用或部署期的命令（如 `db:*`、`gen:module`、`start`）在对应包或 `dist/` 目录执行，不放在根 `package.json`。
     改了某个包的 `outputs` 目录记得同步 `turbo.json` 的 `outputs`，否则缓存命中时产物不会被还原。
 
 ## 运行时路径说明
 
-`apps/services` 里所有相对路径都以**包目录**为基准（`pnpm --filter` 会把 CWD 切到 `apps/services`）：
+`apps/services` 里所有相对路径都以**包目录**为基准：
 
-- 环境变量：只有一份 `apps/services/.env`（不入库，开发/部署共用，`.env.example` 是模板）；`pnpm start` 是在 `dist/` 里执行的，读的是 `apps/services/dist/.env`
+- 环境变量：只有一份 `apps/services/.env`（不入库，开发/部署共用，`.env.example` 是模板）；`npm start` 是在 `dist/` 里执行的，读的是 `apps/services/dist/.env`
 - 日志：`apps/services/logs/`（`app.ts` 用 `import.meta.url` 反推包根，dev 和 dist 两种运行方式都对）
 - 构建产物：`apps/services/dist/`
 

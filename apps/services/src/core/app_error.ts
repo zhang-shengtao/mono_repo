@@ -1,4 +1,4 @@
-import type { BusinessCode } from "@repo/shared";
+import type { BusinessCode } from "@atoms/shared";
 
 export class AppError extends Error {
   constructor(

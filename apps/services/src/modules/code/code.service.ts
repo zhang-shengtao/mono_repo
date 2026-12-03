@@ -1,6 +1,6 @@
 import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { BusinessCode } from "@repo/shared";
-import type { CodeItem, CodeListQuery, CodeListResult, UpdateCodeBody } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
+import type { CodeItem, CodeListQuery, CodeListResult, UpdateCodeBody } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { adminMenus } from "@/db/admin_menus";
 import { code as codeTable } from "@/db/code";

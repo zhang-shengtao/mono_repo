@@ -1,18 +1,18 @@
-# @repo/services · 后端 API 服务
+# @atoms/services · 后端 API 服务
 
 > **一句话**：本仓库（pnpm workspace + Turborepo）里唯一的后端应用，基于 **Fastify 5 + TypeScript +
 > PostgreSQL（Drizzle ORM）+ Redis** 提供 REST API，是 `apps/admin` 管理后台的数据来源；
 > `pnpm build` 会产出可以单独拷到服务器、只靠 npm 就能跑起来的 `dist/`。
 
-| 项目         | 值                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------ |
-| 包名         | `@repo/services`（`apps/services`）                                                  |
-| 角色         | 可部署应用（不是被引用的库）                                                         |
-| 运行环境     | Node.js >= 25、PostgreSQL >= 14、Redis >= 6                                          |
-| 默认端口     | `.env` 的 `PORT`（模板 3000）                                                        |
-| 接口文档     | `http://localhost:<PORT>/docs`（`API_DOCS_ENABLED=false` 时关闭）                    |
-| 构建产物     | `apps/services/dist/`（既是编译输出，也是一个完整的 Node 项目）                      |
-| 依赖的仓库包 | `@repo/shared`、`@repo/logger`（`workspace:*`，构建时自动 vendor 进 `dist/vendor/`） |
+| 项目         | 值                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------- |
+| 包名         | `@atoms/services`（`apps/services`）                                                   |
+| 角色         | 可部署应用（不是被引用的库）                                                           |
+| 运行环境     | Node.js >= 25、PostgreSQL >= 14、Redis >= 6                                            |
+| 默认端口     | `.env` 的 `PORT`（模板 3000）                                                          |
+| 接口文档     | `http://localhost:<PORT>/docs`（`API_DOCS_ENABLED=false` 时关闭）                      |
+| 构建产物     | `apps/services/dist/`（既是编译输出，也是一个完整的 Node 项目）                        |
+| 依赖的仓库包 | `@atoms/shared`、`@atoms/logger`（`workspace:*`，构建时自动 vendor 进 `dist/vendor/`） |
 
 ---
 
@@ -23,25 +23,27 @@
 
 | 能力       | 说明                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------ |
-| 管理端接口 | `/admin/*`：管理员登录/登出、账号增删改查、权限分配、菜单 CRUD、权限码查询、图形验证码     |
+| 管理端接口 | `/api/*`：管理员登录/登出、账号增删改查、权限分配、菜单 CRUD、权限码查询、图形验证码       |
 | 开放端接口 | `/api/*`：健康检查、示例 SSE 对话、示例 WebSocket、示例 AI 接口                            |
 | 身份认证   | 两套独立 JWT（admin / user），密钥与 issuer 分离，由路由的 `config.auth` 决定用哪一套      |
 | 权限控制   | `config.auth.permission` 编译期类型检查 + 运行时查库；菜单 / 按钮权限全部由数据库驱动      |
 | 数据访问   | PostgreSQL（Drizzle ORM，表结构即 `src/db/*.ts`）+ Redis（验证码、会话等）                 |
 | 接口文档   | `@fastify/swagger` 生成 OpenAPI 3.0，`@scalar/fastify-api-reference` 渲染 `/docs`          |
-| 结构化日志 | `@repo/logger`：子进程写盘，按天切分 + 10MB 分卷 + 只留 30 天；脱敏在子进程做              |
+| 结构化日志 | `@atoms/logger`：子进程写盘，按天切分 + 10MB 分卷 + 只留 30 天；脱敏在子进程做             |
 | 独立部署   | `dist/` 带真实依赖版本、`drizzle.config.mjs` 和 `db:*` 脚本，`npm install --omit=dev` 即可 |
 
 已实现的业务模块（接口清单，均定义在 `src/modules/<module>/<module>.route.ts`）：
 
-| 模块      | 主要接口                                                                                                                                                                    | 干什么                            |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `user`    | `GET/POST/PUT /admin/user/list`、`DELETE /admin/user/list/:user_id`、`GET/PUT .../permissions`、`GET /admin/user/info`、`POST /admin/user/login`、`POST /admin/user/logout` | 管理员账号管理与登录              |
-| `menu`    | `GET/POST/PUT /admin/menu/list`、`DELETE /admin/menu/list/:admin_menus_id`、`GET /admin/user/menus`                                                                         | 动态菜单树（前端路由 / 按钮权限） |
-| `code`    | `GET /admin/code/list`、`PUT /admin/code/list`、`GET /admin/code/filter`                                                                                                    | 权限码 / 字典数据                 |
-| `global`  | `GET /api/health/ready`、`GET /admin/captcha/image`                                                                                                                         | 健康检查、SVG 图形验证码          |
-| `example` | `POST /admin/example/login`、`POST /api/example/chat`（SSE）、`GET /api/example/ws`（WebSocket）                                                                            | 实时通信与登录流程的示例          |
-| `ai`      | `GET /api/ai/detail`                                                                                                                                                        | AI 相关示例接口                   |
+| 模块      | 主要接口                                                                     | 干什么                            |
+| --------- | ---------------------------------------------------------------------------- | --------------------------------- |
+| `auth`    | `GET /api/auth/captcha/profile/routes`、`POST /api/auth/login/logout`        | 管理员登录、登出、资料与动态路由  |
+| `user`    | `GET/POST/PUT/DELETE /api/user/...`、`GET/PUT /api/user/:user_id/permission` | 管理员账号管理与权限分配          |
+| `role`    | `GET/POST/PUT/DELETE /api/role/...`、`GET /api/role/menu-scope`              | 角色与菜单权限范围                |
+| `menu`    | `GET/POST/PUT/DELETE /api/menu/...`                                          | 动态菜单树（前端路由 / 按钮权限） |
+| `code`    | `GET/PUT /api/code/...`                                                      | 权限码 / 字典数据                 |
+| `global`  | `GET /api/health/ready`                                                      | 健康检查                          |
+| `example` | `POST /api/example/chat`（SSE）、`GET /api/example/ws`（WebSocket）          | 实时通信与聊天示例                |
+| `ai`      | `GET /api/ai/detail`                                                         | AI 相关示例接口                   |
 
 ---
 
@@ -125,9 +127,10 @@ apps/services/
 ### 4.1 开发
 
 ```bash
-# 仓库根。首次需要 .env
+# 首次需要 .env
 cp apps/services/.env.example apps/services/.env
-pnpm dev:services                 # = turbo dev --filter=@repo/services
+cd apps/services
+pnpm dev
 ```
 
 `dev` 脚本是 `node --env-file=.env --watch --import tsx src/server.ts`：`.env` 不存在会**直接启动失败**
@@ -137,7 +140,8 @@ pnpm dev:services                 # = turbo dev --filter=@repo/services
 
 ```bash
 pnpm build                        # 仓库根，turbo 会先按依赖顺序构建被依赖的仓库包
-pnpm --filter @repo/services build   # 只打后端（要求 packages/*/dist 已存在）
+cd apps/services
+pnpm build                        # 只打后端（要求 packages/*/dist 已存在）
 ```
 
 `build` 执行 `tsx scripts/build.ts`，按顺序做 7 件事：
@@ -158,23 +162,26 @@ pnpm --filter @repo/services build   # 只打后端（要求 packages/*/dist 已
 dist/
 ├── package.json          # 真实 dependencies + start / prestart / db:* 脚本
 ├── drizzle.config.mjs    # 部署侧 drizzle-kit push 用的配置
+├── Dockerfile            # 容器镜像构建文件
+├── docker-compose.yml    # API + Redis 编排
+├── .dockerignore         # Docker 构建上下文排除规则
 ├── vendor/               # workspace 包的编译产物（npm 不认 workspace: 协议）
-│   ├── shared/           #   @repo/shared → file:./vendor/shared
-│   └── logger/           #   @repo/logger → file:./vendor/logger
+│   ├── shared/           #   @atoms/shared → file:./vendor/shared
+│   └── logger/           #   @atoms/logger → file:./vendor/logger
 ├── server.js  app.js
 └── core/ db/ modules/ permissions/ plugins/ types/ utils/
 ```
 
-为什么要有 `vendor/`：编译产物里保留的是裸包名 `import { BusinessCode } from "@repo/shared"`，
+为什么要有 `vendor/`：编译产物里保留的是裸包名 `import { BusinessCode } from "@atoms/shared"`，
 而 `package.json` 里写的是 pnpm 专属的 `workspace:*`，npm 不认。所以 build 把包产物拷进
 `dist/vendor/shared`，并把依赖声明成 `file:./vendor/shared`，`npm install` 时才会落到
-`dist/node_modules/@repo/shared`。不能直接放进 `dist/node_modules/`——`npm ci` 会先删掉整个
+`dist/node_modules/@atoms/shared`。不能直接放进 `dist/node_modules/`——`npm ci` 会先删掉整个
 `node_modules`，放里面必丢。
 
 这套 vendor 逻辑不写死包名（`scripts/workspace-vendor.ts`）：
 
 - 谁在 `dependencies` 里用 `workspace:*` / `link:` / 指向仓库内的 `file:`，谁就按本地包处理，
-  `dist/vendor/` 下的目录名取「去掉 scope」后的名字（`@repo/shared` → `shared`）；
+  `dist/vendor/` 下的目录名取「去掉 scope」后的名字（`@atoms/shared` → `shared`）；
 - 本地包再依赖本地包会递归处理；即使应用没有直接声明它，也会补进 `dist` 依赖——
   npm 安装 `file:` 依赖时不会递归装它的依赖，而 vendor 包是顺着 `node_modules` 往上找依赖的；
 - vendor 出来的 `package.json` 按字段白名单重建：`exports` / `bin` / `files` / `engines` 等原样照抄，
@@ -182,21 +189,29 @@ dist/
   `catalog:` 这类 npm 不认的协议换成构建机实际安装的版本；
 - 拷贝范围按 npm pack 的规则来（`files` 字段，默认 `dist`），所以包里带 `bin/`、模板、静态资源也能一起进产物。
 
-**新加一个仓库内包不用改 build.ts**：在应用的 `package.json` 里加一条 `"@repo/xxx": "workspace:*"`，
+**新加一个仓库内包不用改 build.ts**：在应用的 `package.json` 里加一条 `"@atoms/xxx": "workspace:*"`，
 `pnpm install`（生成 workspace 软链）后 `pnpm build` 即可，turbo 的 `dependsOn: ["^build"]` 会先构建它。
 唯一要保证的是那个包自己有构建产物（`dist/`），否则 build 会带着「先执行 pnpm build / pnpm --filter 构建」的提示报错。
 
 ### 4.3 运行与部署
 
 ```bash
-# A. 在仓库里跑产物（依赖由 pnpm 装在 apps/services/）
-pnpm start                        # 仓库根，= npm --prefix apps/services/dist start
+# A. 在仓库里跑产物
+cd apps/services/dist
+npm start
 
 # B. 把整个 dist/ 拷到服务器，只靠 npm
 cd dist
 npm install --omit=dev            # 有 lockfile 时用 npm ci --omit=dev
 npm start                         # prestart：db:push + 权限码种子；然后 node --env-file-if-exists=.env server.js
+
+# C. 把整个 dist/ 拷到服务器，用 Docker Compose 部署
+docker compose up -d --build
 ```
+
+`pnpm build` 会把 `Dockerfile`、`docker-compose.yml` 和 `.dockerignore` 一并复制到
+`dist/`，因此服务器上进入该目录即可构建并启动容器。Dockerfile 使用 `npm install --omit=dev`，
+因为构建产物不包含 `package-lock.json`。
 
 部署要点：
 
@@ -221,8 +236,10 @@ npm start                         # prestart：db:push + 权限码种子；然�
 仓库里不生成、也不提交任何 SQL 迁移文件。
 
 ```bash
-pnpm db:push                      # 仓库根；读 src/db/*.ts
+cd apps/services
+pnpm db:push                      # 读 src/db/*.ts
 # 部署侧（dist 目录内）
+cd dist
 npm run db:push                   # 读编译后的 db/*.js；npm start 的 prestart 会自动跑
 ```
 
@@ -232,7 +249,8 @@ npm run db:push                   # 读编译后的 db/*.js；npm start 的 pres
 
 #### 想从零开始：手动删库
 
-仓库不提供「一条命令清库」的入口：要回到全新状态就手动删库，再用 `pnpm db:push` 重建结构、跑两个种子
+仓库不提供「一条命令清库」的入口：要回到全新状态就手动删库，再进入 `apps/services` 运行 `pnpm db:push`
+重建结构、跑两个种子
 （表结构完全来自 `src/db/*.ts`）。
 
 手动删库时如果报 `database "xxx" is being accessed by other users`，**不是因为服务没停**：
@@ -244,19 +262,20 @@ PG 13+ 直接 `DROP DATABASE xxx WITH (FORCE);` 让库自己 `pg_terminate_backe
 
 ### 4.5 命令速查
 
-| 命令（仓库根）                           | 等价                                          | 说明                                           |
-| ---------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
-| `pnpm dev:services`                      | `turbo dev --filter=@repo/services`           | 开发模式，`--watch` 热重启                     |
-| `pnpm build`                             | `turbo build`                                 | 先构建被依赖的仓库包再构建本包                 |
-| `pnpm --filter @repo/services typecheck` | `tsc --noEmit -p tsconfig.json`               | 只做 `src/` 类型检查                           |
-| `pnpm start`                             | `npm --prefix apps/services/dist start`       | 跑 dist 里的 `start`（带 `prestart` 同步）     |
-| `pnpm gen:module <name>`                 | `tsx scripts/gen_module.ts`                   | 生成 `<module>.route/schema/service.ts` 脚手架 |
-| `pnpm db:push`                           | `tsx src/db/script/push-db.ts`                | 改完表结构就跑它                               |
-| `pnpm db:push:dist`                      | `npm --prefix apps/services/dist run db:push` | 验证产物侧 push（需先注入 `APP_DATABASE_URL`） |
-| `pnpm db:seed:admin`                     | `tsx src/db/script/admin-user.ts`             | 初始化管理员账号（首次上线手动跑）             |
-| `pnpm db:seed:permissions`               | `tsx src/db/script/permissions.ts`            | 同步权限码种子                                 |
+| 命令与工作目录                                | 说明                                           |
+| --------------------------------------------- | ---------------------------------------------- |
+| `pnpm build`（仓库根）                        | `turbo build`，先构建被依赖的仓库包再构建本包  |
+| `pnpm build`（`apps/services`）               | 只打后端（要求 `packages/*/dist` 已存在）      |
+| `pnpm typecheck`（`apps/services`）           | 只做 `src/` 类型检查                           |
+| `pnpm dev`（`apps/services`）                 | 开发模式，`--watch` 热重启                     |
+| `npm start`（`apps/services/dist`）           | 启动部署产物（`prestart` 自动同步表结构）      |
+| `pnpm gen:module <name>`（`apps/services`）   | 生成 `<module>.route/schema/service.ts` 脚手架 |
+| `pnpm db:push`（`apps/services`）             | 改完表结构就跑它                               |
+| `npm run db:push`（`apps/services/dist`）     | 验证产物侧 push（需先注入 `APP_DATABASE_URL`） |
+| `pnpm db:seed:admin`（`apps/services`）       | 初始化管理员账号（首次上线手动跑）             |
+| `pnpm db:seed:permissions`（`apps/services`） | 同步权限码种子                                 |
 
-`db:*` / `gen:module` 故意不进 turbo：它们是一次性、有副作用或部署期命令，走缓存只会白白算 hash。
+在 `apps/services` 目录运行 `db:*` / `gen:module` 等包内脚本；它们是一次性、有副作用或部署期命令，不走 turbo 缓存。
 
 ---
 
@@ -269,7 +288,7 @@ PG 13+ 直接 `DROP DATABASE xxx WITH (FORCE);` 让库自己 `pg_terminate_backe
 | `PORT` / `HOST`                        | `3000` / `0.0.0.0` | 监听地址                                          |
 | `TRUST_PROXY`                          | `false`            | 在 Nginx 等反代后面时设 `true`，否则拿不到真实 IP |
 | `BODY_LIMIT`                           | `1048576`          | 请求体上限（字节）                                |
-| `LOG_DIR` / `LOG_LEVEL`                | `logs` / `info`    | 日志目录与级别                                    |
+| `LOG_DIR`                              | `logs`             | 日志目录                                          |
 | `API_DOCS_ENABLED`                     | `true`             | 是否开放 `/docs`                                  |
 | `APP_DATABASE_URL`                     | 必填               | PostgreSQL 连接串                                 |
 | `REDIS_URL` / `REDIS_PREFIX`           | 必填 / `PREFIX:`   | Redis 连接串与 key 前缀                           |
@@ -320,7 +339,7 @@ config: { auth: "public" } satisfies RouteAuthConfig
 
 ## 七、日志
 
-日志由 `@repo/logger`（`packages/logger`）负责，**pino 已移除**。设计文档见 `packages/logger/DESIGN.md`
+日志由 `@atoms/logger`（`packages/logger`）负责，**pino 已移除**。设计文档见 `packages/logger/DESIGN.md`
 （第 19 节是最终实现），这里只讲运维视角。
 
 ### 7.1 文件布局
@@ -331,12 +350,10 @@ config: { auth: "public" } satisfies RouteAuthConfig
 └── log/2026-10-23.log        # 应用日志（error-handler / 业务 fastify.log）
 ```
 
-设置了 `LOG_SERVICE` 时多一层：`logs/<service>/router|log/…`（多服务共用一个 `LOG_DIR` 时用）。
-
 - 一行一条 JSON，字段顺序 `level` / `time` / `ts` / `service?` / `pid` / … / `msg`
 - 跨天**自动切换**（每条按自己的 `ts` 决定落哪个文件），服务长期运行不用重启
-- 单文件超 `LOG_MAX_FILE_MB`（默认 10MB）切 `2026-10-23.1.log`
-- 超 `LOG_RETENTION_DAYS`（默认 30 日历日）的文件由子进程每小时清理一次，启动也清一次
+- 单文件超过默认 10MB 后切 `2026-10-23.1.log`
+- 超过默认保留期限 30 日历日的文件由子进程每小时清理一次，启动也清一次
 
 ### 7.2 记什么 / 不记什么
 
@@ -352,7 +369,7 @@ config: { auth: "public" } satisfies RouteAuthConfig
 
 ### 7.3 子进程
 
-- 默认 `LOG_MODE=child`：主服务 spawn 一个子进程专门写盘，随主服务启动/关闭
+- 默认使用 child 模式：主服务 spawn 一个子进程专门写盘，随主服务启动/关闭
 - 子进程异常退出会退避重启（200ms→5s 封顶），**不降级**；期间日志进有界队列，溢出即丢（`dropped` 计数）
 - 磁盘满：子进程不退出、不堵管道，只丢数据并在 stderr 报 `ENOSPC`
 - 主进程被强杀：子进程靠 stdin EOF 自己退出，不留孤儿
@@ -371,10 +388,7 @@ npx repo-log ls --dir logs
 
 ### 7.5 配置
 
-`LOG_*` 由 `@repo/logger` 解析，**不在 `core/env.ts` 的 zod schema 里**（非法值回落默认）：
-`LOG_SERVICE`、`LOG_DIR`、`LOG_LEVEL`、`LOG_MODE`（child/off）、`LOG_RETENTION_DAYS`、`LOG_MAX_FILE_MB`、
-`LOG_BODY_MAX_BYTES`、`LOG_BODY_MAX_NODES`、`LOG_REDACT_PATHS`、`LOG_REDACT_CENSOR`、
-`LOG_SINK_MAX_BUFFER_MB`、`LOG_STDOUT`。完整清单见 `packages/logger/DESIGN.md` §19.4。
+服务只从环境变量读取 `LOG_DIR` 并传给 `@atoms/logger`；日志级别、保留天数、单文件大小等其余设置使用 logger 包内默认值。
 
 > ⚠️ `.env` 里**不要用 `//` 注释**：Node 的 `--env-file` 只认 `#`，`REDIS_URL=redis://… // 说明`
 > 会把注释一起当成值，ioredis 会抛 `Invalid URL`。
@@ -390,13 +404,13 @@ npx repo-log ls --dir logs
    `ERR_PACKAGE_PATH_NOT_EXPORTED` 启动失败。
 4. **`typescript` 不能提到仓库根**：`scripts/build.ts` 硬编码了 `apps/services/node_modules/.bin/tsc`，
    提到根会让 `pnpm build` 直接 ENOENT。
-5. **改完 `packages/shared` 要重新 build**：单独跑后端前先 `pnpm --filter @repo/shared build`，
-   否则会报 `ERR_MODULE_NOT_FOUND: @repo/shared`。
-6. **所有相对路径以包目录为基准**（`pnpm --filter` 会把 CWD 切到 `apps/services`）。
+5. **改完 `packages/shared` 要重新 build**：单独跑后端前先 `pnpm --filter @atoms/shared build`，
+   否则会报 `ERR_MODULE_NOT_FOUND: @atoms/shared`。
+6. **所有相对路径以包目录为基准**。在 `apps/services` 目录内执行本包脚本。
    不要在仓库根直接 `node apps/services/src/server.ts`——`--env-file` 与 `@/*` 别名都会失效。
-7. **新增模块**：`pnpm gen:module <name>`，保持 `<module>.route|schema|service.ts` 三件套；
+7. **新增模块**：在 `apps/services` 目录运行 `pnpm gen:module <name>`，保持 `<module>.route|schema|service.ts` 三件套；
    新增插件放到 `src/plugins/xxx.ts`，插件名与文件名一致。
-8. **改表结构**：改 `src/db/*.ts` → `pnpm db:push`；想让任务按依赖顺序跑，就往 `turbo.json` 的 `tasks` 里加。
+8. **改表结构**：改 `src/db/*.ts` → 在 `apps/services` 目录运行 `pnpm db:push`；想让任务按依赖顺序跑，就往 `turbo.json` 的 `tasks` 里加。
 
 ---
 

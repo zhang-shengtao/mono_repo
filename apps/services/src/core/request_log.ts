@@ -1,10 +1,8 @@
 import type { FastifyRequest } from "fastify";
-import { resolveSanitizeLimits, sanitize } from "@repo/logger";
+import { sanitize } from "@atoms/logger";
 
 const SKIP_URL_PREFIXES = ["/docs", "/api/health"];
 const LOG_TYPE = "router";
-
-const SANITIZE_LIMITS = resolveSanitizeLimits(process.env);
 
 export interface FileMeta {
   fieldname: string;
@@ -66,7 +64,7 @@ export function writeRequestLog(request: FastifyRequest, extra?: Record<string, 
 
   const rawBody = request.isMultipart() ? extractMultipartFields(request.body) : request.body;
   if (rawBody !== undefined && rawBody !== null) {
-    const { value, truncated } = sanitize(rawBody, SANITIZE_LIMITS);
+    const { value, truncated } = sanitize(rawBody);
     record.body = value;
     if (truncated) record.bodyTruncated = true;
   }

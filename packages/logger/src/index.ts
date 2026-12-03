@@ -1,8 +1,8 @@
 /**
- * @repo/logger 对外入口。
+ * @atoms/logger 对外入口。
  *
  * 微服务（任意框架）一行接入：
- *   const { logger, config, shutdown } = setupLogger({ service: "order", baseDir: process.cwd() });
+ *   const { logger, config, shutdown } = setupLogger({ baseDir: process.cwd() });
  *
  * 只要 facade / 自己管 sink：
  *   const logger = createLogger({ level, base, sink: createChildSink(config) });
@@ -16,8 +16,7 @@ export {
   dirFor,
   loadLogConfig,
   resolveLogDirs,
-  resolveSanitizeLimits,
-  type LoadLogConfigOptions,
+  type LogConfigOptions,
   type LogConfig,
   type LogDirs,
   type LogMode,

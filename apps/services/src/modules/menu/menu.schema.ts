@@ -8,7 +8,7 @@ import {
   menusIdParamsSchema,
   responseSchema,
   updateMenuBodySchema,
-} from "@repo/shared";
+} from "@atoms/shared";
 import type { RouteAuthConfig } from "@/types/auth";
 import { PERMISSIONS } from "@/permissions";
 
@@ -67,7 +67,7 @@ export const menuDeleteRouteOptions = {
   schema: {
     tags: ["系统菜单"],
     summary: "删除菜单",
-    description: "有子节点时拒绝删除；成功时一并清理 permissions 里的用户授权与 code.bind_menu_id 反向绑定",
+    description: "有子节点时拒绝删除；成功时一并清理 permissions 用户授权、role_menus 角色菜单关联与 code.bind_menu_id 反向绑定",
     params: menusIdParamsSchema,
     response: {
       200: responseSchema(menuDeleteResultSchema),

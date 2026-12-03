@@ -1,7 +1,8 @@
 <script setup lang="ts">
-  import type { CaptchaResult } from "@repo/shared";
+  import type { CaptchaResult } from "@atoms/shared";
   import { fetchCaptcha } from "@/api/auth";
   import { userPinia } from "@/pinia";
+  import { locale, setLocale, t } from "@/i18";
   import { RequestError } from "@/utils/request";
   import { getStorage, removeStorage, setStorage } from "@/utils/storage";
 
@@ -98,7 +99,7 @@
         removeStorage(REMEMBER_KEY);
       }
 
-      ElMessage.success("登录成功");
+      ElMessage.success(t("登录成功"));
       await router.replace(redirectTarget()).catch(() => {});
     } catch (err) {
       error.value = err instanceof RequestError ? err.message : "登录失败，请稍后再试";
@@ -110,7 +111,7 @@
   }
 
   function onForgot() {
-    ElMessage.info("请联系系统管理员重置密码");
+    ElMessage.info(t("请联系系统管理员重置密码"));
   }
 
   function toggleRemember() {
@@ -118,7 +119,7 @@
     if (form.remember) return;
 
     removeStorage(REMEMBER_KEY);
-    ElMessage.info("已清除本地账号缓存；浏览器已保存的密码需到浏览器的密码管理器中删除");
+    ElMessage.info(t("已清除本地账号缓存；浏览器已保存的密码需到浏览器的密码管理器中删除"));
   }
 
   onMounted(loadCaptcha);
@@ -126,6 +127,18 @@
 
 <template>
   <div class="login">
+    <el-dropdown class="login-language" trigger="click" @command="setLocale">
+      <button type="button" class="language-switch" :aria-label="locale === 'en' ? t('English') : t('繁體中文')">
+        {{ locale === "en" ? "EN" : "繁" }}
+      </button>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item command="zh-TW">繁體中文</el-dropdown-item>
+          <el-dropdown-item command="en">English</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
+
     <div class="login-bg" aria-hidden="true">
       <span class="blob blob-a"></span>
       <span class="blob blob-b"></span>
@@ -139,22 +152,22 @@
           <div class="brand-mark">M</div>
           <div class="brand-title">
             <h1>Mono Admin</h1>
-            <p>管理后台 · v0.1.0</p>
+            <p>{{ t("管理后台 · v0.1.0") }}</p>
           </div>
         </div>
 
         <ul class="brand-list">
           <li>
             <my-icon name="Lock" :size="15" />
-            <span>统一鉴权与权限控制</span>
+            <span>{{ t("统一鉴权与权限控制") }}</span>
           </li>
           <li>
             <my-icon name="Grid" :size="15" />
-            <span>三种布局随时切换</span>
+            <span>{{ t("三种布局随时切换") }}</span>
           </li>
           <li>
             <my-icon name="MagicStick" :size="15" />
-            <span>玻璃质感与主题联动</span>
+            <span>{{ t("玻璃质感与主题联动") }}</span>
           </li>
         </ul>
 
@@ -163,31 +176,49 @@
 
       <form class="form" method="post" @submit.prevent="submit">
         <header class="form-head">
-          <h2>欢迎回来</h2>
-          <p>登录以继续使用管理后台</p>
+          <h2>{{ t("欢迎回来") }}</h2>
+          <p>{{ t("登录以继续使用管理后台") }}</p>
         </header>
 
         <div class="field">
-          <label class="label" for="login-account">账号</label>
+          <label class="label" for="login-account">{{ t("账号") }}</label>
           <div class="control" :class="{ 'is-error': error === '请输入账号' }">
             <my-icon name="User" :size="16" />
-            <input id="login-account" v-model.trim="form.account" class="input" type="text" name="username" placeholder="请输入账号" autocomplete="username" autocapitalize="off" spellcheck="false" />
+            <input
+              id="login-account"
+              v-model.trim="form.account"
+              class="input"
+              type="text"
+              name="username"
+              :placeholder="t('请输入账号')"
+              autocomplete="username"
+              autocapitalize="off"
+              spellcheck="false"
+            />
           </div>
         </div>
 
         <div class="field">
-          <label class="label" for="login-password">密码</label>
+          <label class="label" for="login-password">{{ t("密码") }}</label>
           <div class="control" :class="{ 'is-error': error === '请输入密码' }">
             <my-icon name="Lock" :size="16" />
-            <input id="login-password" v-model="form.password" class="input" name="password" :type="showPassword ? 'text' : 'password'" placeholder="请输入密码" autocomplete="current-password" />
-            <button type="button" class="peek" :title="showPassword ? '隐藏密码' : '显示密码'" @click="showPassword = !showPassword">
+            <input
+              id="login-password"
+              v-model="form.password"
+              class="input"
+              name="password"
+              :type="showPassword ? 'text' : 'password'"
+              :placeholder="t('请输入密码')"
+              autocomplete="current-password"
+            />
+            <button type="button" class="peek" :title="showPassword ? t('隐藏密码') : t('显示密码')" @click="showPassword = !showPassword">
               <my-icon :name="showPassword ? 'View' : 'Hide'" :size="15" />
             </button>
           </div>
         </div>
 
         <div class="field">
-          <label class="label" for="login-code">验证码</label>
+          <label class="label" for="login-code">{{ t("验证码") }}</label>
           <div class="control" :class="{ 'is-error': error === '请输入验证码' }">
             <my-icon name="Key" :size="16" />
             <input
@@ -198,38 +229,38 @@
               name="code"
               inputmode="numeric"
               maxlength="8"
-              placeholder="请输入计算结果"
+              :placeholder="t('请输入计算结果')"
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
             />
-            <button type="button" class="captcha" title="看不清？点击刷新" @click="loadCaptcha">
-              <span v-if="captchaLoading" class="captcha-tip">加载中…</span>
+            <button type="button" class="captcha" :title="t('看不清？点击刷新')" @click="loadCaptcha">
+              <span v-if="captchaLoading" class="captcha-tip">{{ t("加载中…") }}</span>
               <span v-else-if="captcha" class="captcha-image" v-html="captcha.image"></span>
-              <span v-else class="captcha-tip">点击重试</span>
+              <span v-else class="captcha-tip">{{ t("点击重试") }}</span>
             </button>
           </div>
         </div>
 
         <div class="row">
-          <button type="button" class="remember" :class="{ 'is-on': form.remember }" title="勾选后由浏览器提示保存账号密码" @click="toggleRemember">
+          <button type="button" class="remember" :class="{ 'is-on': form.remember }" :title="t('勾选后由浏览器提示保存账号密码')" @click="toggleRemember">
             <span class="tick">
               <my-icon v-if="form.remember" name="Check" :size="10" />
             </span>
-            <span>记住账号</span>
+            <span>{{ t("记住账号") }}</span>
           </button>
 
-          <a class="link" href="javascript:void(0)" @click="onForgot">忘记密码？</a>
+          <a class="link" href="javascript:void(0)" @click="onForgot">{{ t("忘记密码？") }}</a>
         </div>
 
-        <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="error" class="error">{{ t(error) }}</p>
 
         <button type="submit" class="submit" :disabled="loading">
           <span v-if="loading" class="spinner"></span>
-          <span>{{ loading ? "登录中…" : "登 录" }}</span>
+          <span>{{ loading ? t("登录中…") : t("登 录") }}</span>
         </button>
 
-        <p class="hint">账号由超级管理员统一分配；验证码 60 秒内有效，看不清请点击图片刷新</p>
+        <p class="hint">{{ t("账号由超级管理员统一分配；验证码 60 秒内有效，看不清请点击图片刷新") }}</p>
       </form>
     </div>
   </div>
@@ -246,6 +277,25 @@
     padding: 24px;
     overflow: hidden;
     background-color: var(--app-bg);
+  }
+
+  .login-language {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    z-index: 2;
+  }
+
+  .language-switch {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--app-glass-border);
+    border-radius: 8px;
+    background: var(--app-surface);
+    color: var(--app-text-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
   }
 
   .login-bg {

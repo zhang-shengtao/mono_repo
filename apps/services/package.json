@@ -1,5 +1,5 @@
 {
-  "name": "@repo/services",
+  "name": "@atoms/services",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -24,8 +24,8 @@
     "@fastify/redis": "^7.2.0",
     "@fastify/swagger": "^9.7.0",
     "@fastify/websocket": "^11.2.0",
-    "@repo/logger": "workspace:*",
-    "@repo/shared": "workspace:*",
+    "@atoms/logger": "workspace:*",
+    "@atoms/shared": "workspace:*",
     "@scalar/fastify-api-reference": "^1.58.0",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",

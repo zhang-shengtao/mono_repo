@@ -1,11 +1,12 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
-import { BusinessCode } from "@repo/shared";
-import type { AdminRouteResult, AuthMenuNode, MenuBody, MenuMeta, MenuNode, MenuTreeQuery, MenuTreeResult, MenuType, UpdateMenuBody } from "@repo/shared";
+import { BusinessCode } from "@atoms/shared";
+import type { AdminRouteResult, AuthMenuNode, MenuBody, MenuMeta, MenuNode, MenuTreeQuery, MenuTreeResult, MenuType, UpdateMenuBody } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { adminMenus } from "@/db/admin_menus";
 import type { AdminUser } from "@/db/admin_user";
 import { code as codeTable } from "@/db/code";
 import { permissions } from "@/db/permissions";
+import { roleMenus } from "@/db/role_menus";
 
 type MenuRow = typeof adminMenus.$inferSelect;
 
@@ -98,6 +99,7 @@ export default class MenuService {
 
     await this.fastify.db.transaction(async (tx) => {
       await tx.delete(permissions).where(eq(permissions.menus_id, menus_id));
+      await tx.delete(roleMenus).where(eq(roleMenus.menus_id, menus_id));
       await tx.update(codeTable).set({ bind_menu_id: null }).where(eq(codeTable.bind_menu_id, menus_id));
       await tx.delete(adminMenus).where(eq(adminMenus.menus_id, menus_id));
     });

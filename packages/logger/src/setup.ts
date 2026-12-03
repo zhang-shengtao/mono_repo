@@ -1,19 +1,18 @@
 /**
- * 一行接入：读配置 → 建 sink（child / off）→ 建 logger。
+ * 一行接入：规范化调用方传入的配置 → 建 sink（child / off）→ 建 logger。
  * 框架无关（Fastify / Express / worker / 脚本都能用），这就是"通用包"的落点。
  *
  * 用法：
- *   const { logger, config, shutdown } = setupLogger({ service: "order", baseDir: process.cwd() });
+ *   const { logger, config, shutdown } = setupLogger({ baseDir: process.cwd() });
  */
 import { onceWithTimeout } from "./async.js";
-import { loadLogConfig, type LoadLogConfigOptions, type LogConfig } from "./config.js";
+import { loadLogConfig, type LogConfigOptions, type LogConfig } from "./config.js";
 import { createLogger } from "./logger.js";
 import { createOffSink } from "./off-sink.js";
 import { createChildSink } from "./sink.js";
 import type { LogSink, RepoLogger } from "./types.js";
 
-export interface ServiceLoggerOptions extends LoadLogConfigOptions {
-  env?: NodeJS.ProcessEnv;
+export interface ServiceLoggerOptions extends LogConfigOptions {
   /** 额外固定字段，如 { version: "1.2.0" } */
   base?: Record<string, unknown>;
 }
@@ -26,7 +25,7 @@ export interface ServiceLogger {
   shutdown(cb?: () => void): void;
 }
 
-/** LOG_STDOUT=true 时同时打到 stdout（容器/调试场景） */
+/** stdout 选项启用时，同时打到 stdout（容器/调试场景） */
 function teeToStdout(sink: LogSink): LogSink {
   return {
     write(line) {
@@ -40,8 +39,7 @@ function teeToStdout(sink: LogSink): LogSink {
 }
 
 export function setupLogger(options: ServiceLoggerOptions): ServiceLogger {
-  const env = options.env ?? process.env;
-  const config = loadLogConfig(env, options);
+  const config = loadLogConfig(options);
 
   let sink: LogSink = config.mode === "off" ? createOffSink() : createChildSink(config);
   if (config.mode !== "off") (sink as LogSink & { start(): void }).start();
@@ -49,7 +47,7 @@ export function setupLogger(options: ServiceLoggerOptions): ServiceLogger {
 
   const logger = createLogger({
     level: config.level,
-    base: { ...(config.service ? { service: config.service } : {}), pid: process.pid, ...options.base },
+    base: { pid: process.pid, ...options.base },
     sink,
   });
 

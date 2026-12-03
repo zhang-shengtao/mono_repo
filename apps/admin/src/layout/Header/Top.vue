@@ -4,6 +4,7 @@
   import layoutData from "@/layout";
   import MenuItem from "../Menu/MenuItem.vue";
   import type { AppMenuNode } from "@/router/dynamic";
+  import { t } from "@/i18";
 
   const route = useRoute();
   const router = useRouter();
@@ -102,7 +103,7 @@
           @click="onSelect(item)"
         >
           <my-icon v-if="item.meta?.icon" :name="item.meta.icon" :size="15" />
-          <span class="top-item-text">{{ item.meta?.title }}</span>
+          <span class="top-item-text">{{ t(String(item.meta?.title ?? "")) }}</span>
           <my-icon v-if="childrenOf(item).length" class="top-item-arrow" name="ArrowDown" :size="11" />
         </button>
       </template>

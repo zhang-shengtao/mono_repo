@@ -1,4 +1,4 @@
-# 日志功能包设计（@repo/logger）
+# 日志功能包设计（@atoms/logger）
 
 > **状态**：已按第 19 节落地（`packages/logger` + `apps/services` 接线，实测通过）。
 > 第 1–18 节是最初的设计推理，**与最终实现有若干偏差**；凡有冲突，以 **第 19 节（as-built）** 为准。
@@ -8,7 +8,7 @@
 
 ## 1. 摘要（一页看懂）
 
-自研一个**零运行时依赖**的日志功能包 `@repo/logger`，替换 `pino`：
+自研一个**零运行时依赖**的日志功能包 `@atoms/logger`，替换 `pino`：
 
 - **主服务**里只保留一个极薄的 logger facade（满足 Fastify 的 `FastifyBaseLogger` 契约）
 - **写盘、按天切分、30 天保留**全部放进一个**子进程**，由主服务 spawn，随主服务启动/关闭
@@ -140,12 +140,12 @@
 
 ```
 packages/logger/
-├── package.json          # @repo/logger，type:module，dependencies 为空（只用 node: 内置模块）
+├── package.json          # @atoms/logger，type:module，dependencies 为空（只用 node: 内置模块）
 ├── tsconfig.json
 ├── README.md             # 使用说明（简短，指向 DESIGN.md）
 ├── DESIGN.md             # 本文件
 ├── test/
-│   └── logger.test.mjs   # node:test，零依赖；`pnpm --filter @repo/logger test`
+│   └── logger.test.mjs   # node:test，零依赖；`pnpm --filter @atoms/logger test`
 └── src/
     ├── index.ts          # 对外导出：createLogger / createChildSink / createDirectSink / createOffSink
     ├── types.ts          # LogRecord / LogLevel / 日志配置类型
@@ -487,7 +487,7 @@ tail(dir, { type, lines, follow, level?, grep? }): AsyncIterable<string>;
 apps/services/dist/
 ├── server.js
 ├── package.json            # type: module
-├── vendor/shared/          # @repo/shared（已有）
+├── vendor/shared/          # @atoms/shared（已有）
 └── vendor/logger/          # 【新增】packages/logger/dist 整目录拷贝
     ├── package.json        # 只含 name/type/exports（零依赖）
     └── dist/
@@ -498,16 +498,16 @@ apps/services/dist/
 ```
 
 > 实现时改成了 `vendor/` 布局（原设计是 `dist/logger/`）：编译产物里保留的是裸包名
-> `import ... from "@repo/logger"`，必须让 `npm install` 把它落进 `dist/node_modules/@repo/logger`，
-> 所以走和 `@repo/shared` 完全相同的 `<pkg>: "file:./vendor/<pkg>"` 机制，不能只是一个裸目录。
+> `import ... from "@atoms/logger"`，必须让 `npm install` 把它落进 `dist/node_modules/@atoms/logger`，
+> 所以走和 `@atoms/shared` 完全相同的 `<pkg>: "file:./vendor/<pkg>"` 机制，不能只是一个裸目录。
 
 ### 11.2 构建集成
 
 | 步骤                         | 内容                                                                              |
 | ---------------------------- | --------------------------------------------------------------------------------- |
 | `packages/logger` 的 `build` | `tsc -p tsconfig.json` → `dist/`（含 `.d.ts`）                                    |
-| `apps/services/package.json` | 增加 `"@repo/logger": "workspace:*"`，turbo 自动排 `^build` 顺序                  |
-| `scripts/build.ts` 新增      | `[build] vendor @repo/logger`：拷到 `dist/vendor/logger` 并生成最小 package.json  |
+| `apps/services/package.json` | 增加 `"@atoms/logger": "workspace:*"`，turbo 自动排 `^build` 顺序                  |
+| `scripts/build.ts` 新增      | `[build] vendor @atoms/logger`：拷到 `dist/vendor/logger` 并生成最小 package.json  |
 | 删除旧步骤                   | `copyRuntimeFiles()`（拷 `access-log-transport.mjs`）整段删除                     |
 | dist 依赖声明                | `collectDependencies()` 把两个 workspace 包映射成 `file:./vendor/*`               |
 | 依赖变化                     | **零新增运行时依赖**；同时从 dependencies 移除 `pino` / `pino-abstract-transport` |
@@ -516,13 +516,13 @@ apps/services/dist/
 
 | 场景 | 主服务入口                     | 子进程入口解析                                                                  |
 | ---- | ------------------------------ | ------------------------------------------------------------------------------- |
-| dev  | `apps/services/src/server.ts`  | `require.resolve("@repo/logger")` → `<repo>/packages/logger/dist/child-main.js` |
-| prod | `apps/services/dist/server.js` | `require.resolve("@repo/logger")` → `dist/vendor/logger/dist/child-main.js`     |
+| dev  | `apps/services/src/server.ts`  | `require.resolve("@atoms/logger")` → `<repo>/packages/logger/dist/child-main.js` |
+| prod | `apps/services/dist/server.js` | `require.resolve("@atoms/logger")` → `dist/vendor/logger/dist/child-main.js`     |
 
 实现后不靠「猜层级」，而是按顺序找：
 
 1. 显式传入的 `entryPath`；
-2. `require.resolve("@repo/logger")` 所在目录的 `child-main.js`（dev / prod 都命中）；
+2. `require.resolve("@atoms/logger")` 所在目录的 `child-main.js`（dev / prod 都命中）；
 3. 当前模块同目录的 `child-main.js`；
 4. `../dist/child-main.js`、`../logger/child-main.js`（手工拷贝场景兜底）。
 
@@ -533,25 +533,13 @@ apps/services/dist/
 
 ### 11.4 开发态依赖
 
-`turbo.json` 的 `dev` 已经配置 `dependsOn: ["^build"]`，所以 `pnpm dev` 会先构建 `@repo/logger`，dev 直接消费 `packages/logger/dist` 即可（不需要 tsx 跑 TS 源码）。
+`turbo.json` 的 `dev` 已经配置 `dependsOn: ["^build"]`，所以 `pnpm dev` 会先构建 `@atoms/logger`，dev 直接消费 `packages/logger/dist` 即可（不需要 tsx 跑 TS 源码）。
 
 ---
 
 ## 12. 配置项
 
-| 环境变量                 | 默认    | 说明                                                     |
-| ------------------------ | ------- | -------------------------------------------------------- |
-| `LOG_DIR`                | `logs`  | 日志根目录（相对路径按包根解析，保持现有语义）           |
-| `LOG_LEVEL`              | `info`  | 级别，支持 `fatal/error/warn/info/debug/trace/silent`    |
-| `LOG_RETENTION_DAYS`     | `30`    | 保留天数（含今天）；`0` 表示不清理                       |
-| `LOG_MAX_FILE_MB`        | `10`    | 单文件上限（MB），超过切 `.1.log`；`0` 关闭（决策 D3）   |
-| `LOG_MODE`               | `child` | `child`（子进程）/ `direct`（主进程直写）/ `off`（关闭） |
-| `LOG_SINK_MAX_BUFFER_MB` | `4`     | sink 有界队列水位（超水位开始丢）                        |
-| `LOG_REDACT_EXTRA`       | 空      | 额外脱敏路径，逗号分隔                                   |
-| `LOG_STDOUT`             | `false` | 是否同时输出到 stdout（容器/调试用）                     |
-| `LOG_CHILD_RESTART_MAX`  | `5`     | 60 秒内允许的最大重启次数                                |
-
-`LOG_DIR` / `LOG_LEVEL` 已存在，其余为新增；`.env.example` 与 README 的日志章节同步更新。
+服务通过 `LOG_DIR` 设置日志根目录，其余配置由宿主应用按需显式传给 `setupLogger`；未传入时使用 logger 包内默认值。
 
 ---
 
@@ -586,7 +574,7 @@ apps/services/dist/
 | `apps/services/src/plugins/logger.ts`             | 不改   | 继续用 `fastify.log.info`（facade 兼容）                             |
 | `apps/services/src/core/error-handler.ts`         | 不改   | 继续用 `request.log.warn/error`                                      |
 | `apps/services/scripts/build.ts`                  | 改     | 新增 vendor logger 步骤；删除 `copyRuntimeFiles()`                   |
-| `apps/services/package.json`                      | 改     | 增加 `@repo/logger`；移除 `pino`、`pino-abstract-transport`          |
+| `apps/services/package.json`                      | 改     | 增加 `@atoms/logger`；移除 `pino`、`pino-abstract-transport`          |
 | `apps/services/.env.example`                      | 改     | 新增日志配置项                                                       |
 | `apps/services/README.md`                         | 改     | 重写"日志"章节（文件位置、轮转、保留、查看、故障语义）               |
 | `pnpm-workspace.yaml` / `turbo.json`              | 不改   | `apps/*` + `packages/*` 已覆盖；`dev` 已 `dependsOn ^build`          |
@@ -728,7 +716,7 @@ type ChildMessage =
 
 ## 附录 B：与 pino 实现的行为差异
 
-| 方面       | pino + transport（现状）                           | `@repo/logger`（本设计）                           |
+| 方面       | pino + transport（现状）                           | `@atoms/logger`（本设计）                           |
 | ---------- | -------------------------------------------------- | -------------------------------------------------- |
 | 记录创建   | pino（主线程序列化）                               | 自研 facade（主线程序列化），行为等价              |
 | 跨边界缓冲 | 4MB SharedArrayBuffer + worker 线程                | OS 管道 + 有界内存队列（子进程）                   |
@@ -743,10 +731,11 @@ type ChildMessage =
 
 ## 附录 C：命名与目录约定
 
-- 包名 `@repo/logger`；源码 `packages/logger/src/*.ts`；产物 `dist/*.js`
+- 包名 `@atoms/logger`；源码 `packages/logger/src/*.ts`；产物 `dist/*.js`
 - 日志文件：`logs/<router|log>/YYYY-MM-DD.log`（历史命名，不变）
-- 单文件超过 `LOG_MAX_FILE_MB`（默认 10MB）时切分：`YYYY-MM-DD.<序号>.log`
-- 环境变量统一 `LOG_` 前缀；子进程参数统一 `--kebab-case`
+- 单文件超过默认上限 10MB 时切分：`YYYY-MM-DD.<序号>.log`
+- 服务只通过 `LOG_DIR` 指定日志根目录；其他配置由 logger 包提供默认值
+- 子进程参数统一 `--kebab-case`
 - 主服务侧入口统一 `apps/services/src/server.ts`（sink 生命周期只在那里编排）
 
 ---
@@ -762,9 +751,9 @@ type ChildMessage =
 | 脱敏位置    | 主进程（facade 内）               | **子进程**（`redact.ts`），主进程只发原始字节                          |
 | 降级        | 子进程反复崩溃 → 降级为主进程直写 | **不降级**：退避重启，5s 封顶后永久每 5s 重试                          |
 | `time` 字段 | 主进程格式化                      | **子进程**从 `ts` 生成（主进程连 `Date` 都不建）                       |
-| 目录布局    | 固定 `logs/{router,log}`          | 支持 `LOG_SERVICE` → `logs/<service>/{router,log}`（不设则沿用旧布局） |
+| 目录布局    | 固定 `logs/{router,log}`          | 固定 `logs/{router,log}`                                                |
 | 复用面      | 只服务本仓库                      | 新增 `config.ts` / `setup.ts`，任意微服务一行接入，可 `npm pack` 发布  |
-| 打包        | `dist/logger/` 裸目录             | `dist/vendor/logger/` + `file:` 依赖（与 `@repo/shared` 同机制）       |
+| 打包        | `dist/logger/` 裸目录             | `dist/vendor/logger/` + `file:` 依赖（与 `@atoms/shared` 同机制）       |
 
 ### 19.2 模块划分（提取出来的公共件）
 
@@ -772,7 +761,7 @@ type ChildMessage =
 packages/logger/src/
 ├── index.ts           公开入口（只导出 API，内部模块不外露）
 ├── setup.ts           一行接入：setupLogger() → { logger, sink, config, shutdown }
-├── config.ts          配置解析（LOG_* / envPrefix / service）+ 目录推导 + 净化上限
+├── config.ts          规范化调用方传入的配置 + 目录推导
 ├── logger.ts          facade：判级 / level+ts / 序列化 / child()
 ├── sanitize.ts        主进程净化（Buffer/流/base64/超长/节点上限）
 ├── redact.ts          子进程脱敏
@@ -803,22 +792,11 @@ packages/logger/src/
 
 ### 19.4 最终配置项
 
-| 变量                     | 默认         | 说明                                                  |
-| ------------------------ | ------------ | ----------------------------------------------------- |
-| `LOG_SERVICE`            | 空           | 服务名；写进每条日志，并决定 `logs/<service>/` 子目录 |
-| `LOG_DIR`                | `logs`       | 相对路径按包根解析                                    |
-| `LOG_LEVEL`              | `info`       | 主进程唯一必须的开关（过滤发生在序列化前）            |
-| `LOG_MODE`               | `child`      | `child` / `off`（**没有 direct**）                    |
-| `LOG_RETENTION_DAYS`     | `30`         | 含今天；`0` = 不清理                                  |
-| `LOG_MAX_FILE_MB`        | `10`         | 超过切 `YYYY-MM-DD.N.log`；`0` = 不切分               |
-| `LOG_BODY_MAX_BYTES`     | `16384`      | 主进程净化：单字符串上限，超了记摘要                  |
-| `LOG_BODY_MAX_NODES`     | `2000`       | 主进程净化：节点数上限，超了整个 body 记摘要          |
-| `LOG_REDACT_PATHS`       | 空           | 追加脱敏路径（子进程执行）                            |
-| `LOG_REDACT_CENSOR`      | `[Redacted]` | 替换值                                                |
-| `LOG_SINK_MAX_BUFFER_MB` | `4`          | 队列水位，超了按级别丢                                |
-| `LOG_STDOUT`             | `false`      | 同时打到 stdout                                       |
+| 变量      | 默认   | 说明                                 |
+| --------- | ------ | ------------------------------------ |
+| `LOG_DIR` | `logs` | 调用方提供的日志根目录，相对包根解析 |
 
-`LOG_*` **不在** `apps/services/src/core/env.ts` 的 zod schema 里——由 `loadLogConfig` 解析，非法值回落默认。
+服务目前只通过环境变量配置日志根目录；其他 logger 配置使用包内默认值。`@atoms/logger` 不读取宿主应用的配置环境变量。
 
 ### 19.5 请求日志：三段式 + 插件顺序
 
@@ -881,13 +859,16 @@ async onFile(part) {           // 必须是普通函数：this 是 request
 ### 19.8 复用到其他微服务
 
 ```ts
-import { setupLogger } from "@repo/logger";
+import { setupLogger } from "@atoms/logger";
 
-const { logger, config, shutdown } = setupLogger({ service: "order", baseDir: process.cwd() });
+const { logger, config, shutdown } = setupLogger({
+  baseDir: process.cwd(),
+  logDir: env.LOG_DIR,
+});
 // logger.info({ logType: "app" }, "订单服务启动");
 // 退出时 shutdown()
 ```
 
-- 配置全走 `LOG_*`；同机多服务可用 `envPrefix: "ORDER_LOG_"` 各配各的；
+- 宿主应用只传入日志根目录；其他选项由 logger 包提供默认值；
 - 包零运行时依赖，`npm pack` 后可直接装进其他仓库；
-- 库本身不含框架代码；请求日志钩子（`core/request-log.ts`）按服务各自复制或后续抽成 `@repo/logger/fastify`。
+- 库本身不含框架代码；请求日志钩子（`core/request-log.ts`）按服务各自复制或后续抽成 `@atoms/logger/fastify`。
