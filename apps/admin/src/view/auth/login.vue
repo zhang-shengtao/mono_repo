@@ -2,7 +2,7 @@
   import type { CaptchaResult } from "@atoms/shared";
   import { fetchCaptcha } from "@/api/auth";
   import { userPinia } from "@/pinia";
-  import { locale, setLocale, t } from "@/i18";
+  import { languages, locale, setLocale, t } from "@/i18";
   import { RequestError } from "@/utils/request";
   import { getStorage, removeStorage, setStorage } from "@/utils/storage";
 
@@ -128,13 +128,12 @@
 <template>
   <div class="login">
     <el-dropdown class="login-language" trigger="click" @command="setLocale">
-      <button type="button" class="language-switch" :aria-label="locale === 'en' ? t('English') : t('繁體中文')">
-        {{ locale === "en" ? "EN" : "繁" }}
+      <button type="button" class="language-switch" :aria-label="languages[locale].label">
+        {{ languages[locale].short }}
       </button>
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item command="zh-TW">繁體中文</el-dropdown-item>
-          <el-dropdown-item command="en">English</el-dropdown-item>
+          <el-dropdown-item v-for="(language, code) in languages" :key="code" :command="code">{{ language.label }}</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>

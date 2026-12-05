@@ -4,7 +4,7 @@
   import { ElMessageBox } from "element-plus";
   import layoutData from "@/layout";
   import { userPinia } from "@/pinia";
-  import { locale, setLocale, t } from "@/i18";
+  import { languages, locale, setLocale, t } from "@/i18";
 
   const router = useRouter();
   const userStore = userPinia();
@@ -56,7 +56,7 @@
   const actions = computed(() => (layoutData.isMobile ? allActions.value.filter((item) => item.key === "search") : allActions.value));
 
   async function onCommand(command: string | number | object) {
-    if (command === "zh-TW" || command === "en") {
+    if (command === "zh-CN" || command === "zh-TW" || command === "en") {
       setLocale(command);
       return;
     }
@@ -94,13 +94,12 @@
     <span class="header-divider" aria-hidden="true" />
 
     <el-dropdown trigger="click" @command="onCommand">
-      <button type="button" class="language-switch" :aria-label="locale === 'en' ? t('English') : t('繁體中文')">
-        {{ locale === "en" ? "EN" : "繁" }}
+      <button type="button" class="language-switch" :aria-label="languages[locale].label">
+        {{ languages[locale].short }}
       </button>
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item command="zh-TW">繁體中文</el-dropdown-item>
-          <el-dropdown-item command="en">English</el-dropdown-item>
+          <el-dropdown-item v-for="(language, code) in languages" :key="code" :command="code">{{ language.label }}</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
