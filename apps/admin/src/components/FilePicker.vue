@@ -1,9 +1,9 @@
 <script setup lang="ts">
   import type { FileInfo } from "@atoms/shared";
   import { fileNameSchema, fileTypes, imageTypes } from "@atoms/shared";
-  import { Download, EditPen, ZoomIn } from "@element-plus/icons-vue";
+  import { Delete, Download, EditPen, ZoomIn } from "@element-plus/icons-vue";
   import type { InputInstance } from "element-plus";
-  import { fileDetail, fileDownload, listFiles, renameFile, uploadFile, type FileRow, type FileUsage } from "@/api/files";
+  import { deleteFile, fileDetail, fileDownload, listFiles, renameFile, uploadFile, type FileRow, type FileUsage } from "@/api/files";
 
   const open = defineModel<boolean>({ required: true });
   const props = withDefaults(defineProps<{ usage?: FileUsage; multiple?: boolean; selectedIds?: number[] }>(), { usage: "attachment" });
@@ -28,6 +28,18 @@
   const newName = ref("");
   const nameError = ref("");
   const renaming = ref(false);
+  const deleting = reactive(new Set<number>());
+  function formatFileSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    const units = ["KB", "MB", "GB", "TB"];
+    let size = bytes / 1024;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) {
+      size /= 1024;
+      unit++;
+    }
+    return `${size.toFixed(1)} ${units[unit]}`;
+  }
   async function enlarge(id: number) {
     const current = session;
     const file = await fileDetail(id);
@@ -127,6 +139,30 @@
       renaming.value = false;
     }
   }
+  async function removeFile(row: FileRow) {
+    if (deleting.has(row.id)) return;
+    try {
+      await ElMessageBox.confirm(`确定删除文件“${row.name}.${row.extension}”吗？删除后无法恢复。`, "删除文件", {
+        confirmButtonText: "删除",
+        cancelButtonText: "取消",
+        type: "warning",
+      });
+    } catch {
+      return;
+    }
+    deleting.add(row.id);
+    try {
+      await deleteFile(row.id);
+      selected.value = selected.value.filter((id) => id !== row.id);
+      if (rows.value.length === 1 && page.value > 1) page.value--;
+      await refresh();
+      ElMessage.success("文件已删除");
+    } catch {
+      // 请求层已显示错误。
+    } finally {
+      deleting.delete(row.id);
+    }
+  }
   async function upload(event: Event) {
     const el = event.target as HTMLInputElement;
     const file = el.files?.[0];
@@ -215,6 +251,9 @@
               <button class="tile-action" type="button" title="下载" :aria-label="'下载 ' + row.name + '.' + row.extension" :disabled="downloading.has(row.id)" @click="download(row.id)">
                 <Download />
               </button>
+              <button class="tile-action delete-action" type="button" title="删除" :aria-label="'删除 ' + row.name + '.' + row.extension" :disabled="deleting.has(row.id)" @click="removeFile(row)">
+                <Delete />
+              </button>
             </div>
             <div class="metadata">
               <div class="name-row">
@@ -224,7 +263,7 @@
                 </button>
               </div>
               <div class="file-details">
-                <small>{{ (row.size_bytes / 1024).toFixed(1) }} KB</small>
+                <small>{{ formatFileSize(row.size_bytes) }}</small>
                 <time v-if="row.created_at" :datetime="row.created_at" title="上传时间">{{ row.created_at }}</time>
               </div>
             </div>
@@ -439,6 +478,10 @@
   }
   .preview-actions .tile-action:hover {
     background: #182133;
+  }
+  .preview-actions .delete-action:hover {
+    color: white;
+    background: var(--el-color-danger);
   }
   .rename {
     position: relative;

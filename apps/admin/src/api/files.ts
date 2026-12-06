@@ -7,6 +7,7 @@ export const listFiles = (page: number, search: string, usage: FileUsage, type?:
 export const fileDetail = (id: number) => http.get<FileInfo>("/files/" + id);
 export const fileDownload = (id: number) => http.get<FileInfo>("/files/" + id, { download: "true" });
 export const renameFile = (id: number, name: string) => http.put<Pick<FileInfo, "id" | "name">>("/files/" + id, { name });
+export const deleteFile = (id: number) => http.delete("/files/" + id);
 export function uploadFile(file: File, usage: FileUsage) {
   const form = new FormData();
   form.append("file", file);

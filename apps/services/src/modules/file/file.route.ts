@@ -56,6 +56,10 @@ export default async function fileRoutes(app: FastifyInstance) {
   app.put("/api/files/:id", { config, schema: { params: fileParams, body: z.object({ name: fileNameSchema }) } }, async (req, reply) => {
     return reply.success(await new FileService(app, req.user!.user_id).rename(req.params.id, req.body.name));
   });
+  app.delete("/api/files/:id", { config, schema: { params: fileParams } }, async (req, reply) => {
+    await new FileService(app, req.user!.user_id).delete(req.params.id);
+    return reply.success({ id: req.params.id });
+  });
   app.post("/api/files", { config, schema: { querystring: query } }, async (req, reply) => {
     let upload: { filename: string; data: Buffer } | undefined;
     for await (const part of req.parts()) {

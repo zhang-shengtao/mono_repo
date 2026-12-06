@@ -12,9 +12,9 @@
   const initialTab: TabName = has("system:role:get") ? "roles" : has("system:menu:get") ? "menu" : "code";
   const activeTab = ref<TabName>(initialTab);
   const loadedTabs = ref(new Set<TabName>([initialTab]));
-  const RolesPage = defineAsyncComponent(() => import("./roles.vue"));
-  const MenuPage = defineAsyncComponent(() => import("./menu.vue"));
-  const CodePage = defineAsyncComponent(() => import("./code.vue"));
+  const RolesPage = defineAsyncComponent(() => import("./components/permissions/roles.vue"));
+  const MenuPage = defineAsyncComponent(() => import("./components/permissions/menu.vue"));
+  const CodePage = defineAsyncComponent(() => import("./components/permissions/code.vue"));
 
   function selectTab(tab: TabName) {
     activeTab.value = tab;

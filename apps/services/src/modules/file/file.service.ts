@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { fileTypes, imageTypes, type FileInfo } from "@atoms/shared";
 import { AppError } from "@/core/app_error";
 import { files, storageConfigs, storageSelection } from "@/db/files";
+import { adminUser } from "@/db/admin_user";
 import { connect, permanentUrl } from "./storage";
 
 type Usage = "attachment" | "avatar";
@@ -65,6 +66,28 @@ export class FileService {
       .returning({ id: files.id, name: files.name });
     if (!file) throw unavailable();
     return file;
+  }
+
+  async delete(id: number) {
+    const [row] = await this.app.db
+      .select({ key: files.object_key, thumbnail: files.thumbnail_key, config: storageConfigs })
+      .from(files)
+      .innerJoin(storageConfigs, eq(files.storage_config_id, storageConfigs.id))
+      .where(and(eq(files.id, id), eq(files.created_by, this.ownerId)));
+    if (!row) throw unavailable();
+
+    const store = connect(row.config);
+    try {
+      if (row.thumbnail) await store.remove(row.thumbnail);
+      await store.remove(row.key);
+    } catch {
+      throw new AppError(502, "删除远程文件失败，请检查存储配置和删除权限");
+    }
+
+    await this.app.db.transaction(async (tx) => {
+      await tx.update(adminUser).set({ avatar_file_id: null }).where(and(eq(adminUser.user_id, this.ownerId), eq(adminUser.avatar_file_id, id)));
+      await tx.delete(files).where(and(eq(files.id, id), eq(files.created_by, this.ownerId)));
+    });
   }
 
   async upload(filename: string, data: Buffer, usage: Usage) {
