@@ -1,5 +1,6 @@
-import type { AdminProfile, LoginBody, LoginResult } from "@atoms/shared";
+import type { AdminProfile, FileInfo, LoginBody, LoginResult } from "@atoms/shared";
 import { fetchProfile, fetchRoutes, login as loginApi, logout as logoutApi } from "@/api/auth";
+import { fileDetail, saveAvatar } from "@/api/files";
 import router from "@/router";
 import { buildRoutes, type AppMenuNode } from "@/router/dynamic";
 import { clearToken, getToken, setToken } from "@/utils/request";
@@ -7,10 +8,13 @@ import { clearToken, getToken, setToken } from "@/utils/request";
 const DEFAULT_PROFILE: AdminProfile = {
   user_id: 0,
   parent_id: 0,
+  avatar_file_id: null,
   account: "",
   nickname: "管理员",
   status: "normal",
 };
+// 文件签名有效期为 5 分钟，页面重新挂载时提前刷新。
+const AVATAR_CACHE_MS = 4 * 60 * 1000;
 
 function menuArr(nodes: AppMenuNode[]): AppMenuNode[] {
   const result: AppMenuNode[] = [];
@@ -34,6 +38,9 @@ export default defineStore("user", () => {
   const isLogged = computed(() => Boolean(token.value));
 
   const userInfo = reactive<AdminProfile>({ ...DEFAULT_PROFILE });
+  const avatarUrl = ref("");
+  let avatarRefreshAt = 0;
+  let avatarRequest: Promise<void> | undefined;
 
   const profile = computed<AdminProfile | null>(() => (userInfo.user_id > 0 ? userInfo : null));
 
@@ -44,9 +51,49 @@ export default defineStore("user", () => {
   const removers: (() => void)[] = [];
 
   function applyProfile(value: AdminProfile | null) {
-    Object.assign(userInfo, value ?? DEFAULT_PROFILE);
-
+    const nextProfile = value ?? DEFAULT_PROFILE;
+    const avatarChanged = nextProfile.user_id !== userInfo.user_id || nextProfile.avatar_file_id !== userInfo.avatar_file_id;
+    Object.assign(userInfo, nextProfile);
     userInfo.nickname = value?.nickname?.trim() || value?.account || DEFAULT_PROFILE.nickname;
+    if (avatarChanged) {
+      avatarRequest = undefined;
+      avatarRefreshAt = 0;
+      avatarUrl.value = "";
+      void refreshAvatar();
+    }
+  }
+
+  function refreshAvatar() {
+    const id = userInfo.avatar_file_id;
+    if (!token.value || !id || Date.now() < avatarRefreshAt) return;
+    if (avatarRequest) return avatarRequest;
+
+    const request = fileDetail(id)
+      .then(({ url }) => {
+        if (avatarRequest !== request) return;
+        avatarUrl.value = url;
+        avatarRefreshAt = Date.now() + AVATAR_CACHE_MS;
+      })
+      .catch(() => {
+        // 请求层已提示错误，头像组件会显示昵称首字。
+      })
+      .finally(() => {
+        if (avatarRequest === request) avatarRequest = undefined;
+      });
+    avatarRequest = request;
+    return request;
+  }
+
+  async function updateAvatar(file: Pick<FileInfo, "id" | "url">) {
+    const currentToken = token.value;
+    await saveAvatar(file.id);
+    if (token.value !== currentToken) return false;
+
+    avatarRequest = undefined;
+    avatarRefreshAt = Date.now() + AVATAR_CACHE_MS;
+    avatarUrl.value = file.url;
+    userInfo.avatar_file_id = file.id;
+    return true;
   }
 
   async function login(body: LoginBody): Promise<LoginResult> {
@@ -104,10 +151,13 @@ export default defineStore("user", () => {
     isLogged,
     routesReady,
     userInfo,
+    avatarUrl,
     menuList,
     login,
     loadProfile,
     loadRoutes,
+    refreshAvatar,
+    updateAvatar,
     logout,
     reset,
   };

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, varchar } from "drizzle-orm/pg-core";
 import { code } from "./code";
+import { timestamp } from "./timestamp";
 
 export const adminMenus = pgTable(
   "admin_menus",
@@ -12,9 +13,11 @@ export const adminMenus = pgTable(
     permission: varchar("permission", { length: 120 }).references(() => code.code), // 权限码，关联 code 表的 code 字段
     sort: integer("sort").notNull().default(0), // 排序值，越大越靠前
     is_disabled: boolean("is_disabled").notNull().default(false), // 是否禁用，禁用的菜单不会出现在前端路由里
-    created_at: timestamp("created_at", { mode: "string" }).defaultNow().notNull(), // 创建时间
-    updated_at: timestamp("updated_at", { mode: "string" })
-      .defaultNow()
+    created_at: timestamp("created_at")
+      .default(sql`now()`)
+      .notNull(), // 创建时间
+    updated_at: timestamp("updated_at")
+      .default(sql`now()`)
       .notNull()
       .$onUpdate(() => sql`now()`), // 更新时间
   },

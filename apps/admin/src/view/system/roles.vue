@@ -2,7 +2,6 @@
   import type { MenuNode, RoleItem, RoleMenuScope } from "@atoms/shared";
   import type { FormInstance, FormRules } from "element-plus";
   import { createRole, deleteRole, fetchRoleList, fetchRoleMenuScope, updateRole } from "@/api/role";
-  import { formatTime } from "@/utils/date";
   import { usePerms } from "@/composables/usePerms";
   import { t } from "@/i18";
 
@@ -33,7 +32,7 @@
     { label: t("已分配"), prop: "user_count", width: 96, align: "center" },
     { label: t("状态"), slot: "status", header: "statusHeader", width: 118 },
     { label: t("归属人"), prop: ({ row }) => ownerName(row), width: 130, showOverflowTooltip: true },
-    { label: t("更新时间"), prop: ({ row }) => formatTime(row.updated_at), width: 140 },
+    { label: t("更新时间"), prop: "updated_at", width: 170 },
     { label: t("操作"), slot: "action", width: 110, fixed: "right" },
   ]);
 

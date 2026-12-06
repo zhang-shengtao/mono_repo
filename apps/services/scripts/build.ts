@@ -45,9 +45,6 @@ async function main() {
   console.log("[build] write package.json");
   await writeDistPackageJson(dependencies);
 
-  console.log("[build] copy Docker deployment files");
-  await copyDockerFiles();
-
   console.log("[build] done");
 }
 
@@ -120,14 +117,6 @@ async function copyEnvFile() {
 
     throw error;
   }
-}
-
-async function copyDockerFiles() {
-  const files = ["Dockerfile", "docker-compose.yml", ".dockerignore"];
-
-  await Promise.all(
-    files.map((file) => copyFile(path.join(rootDir, file), path.join(distDir, file))),
-  );
 }
 
 async function writeDrizzleConfig() {

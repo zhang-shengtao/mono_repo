@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { adminUser } from "./admin_user";
 import { adminMenus } from "./admin_menus";
 import { roles } from "./roles";
+import { timestamp } from "./timestamp";
 
 export const permissions = pgTable(
   "permissions",
@@ -24,9 +25,11 @@ export const permissions = pgTable(
     created_by: integer("created_by")
       .references(() => adminUser.user_id)
       .notNull(),
-    created_at: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
-    updated_at: timestamp("updated_at", { mode: "string" })
-      .defaultNow()
+    created_at: timestamp("created_at")
+      .default(sql`now()`)
+      .notNull(),
+    updated_at: timestamp("updated_at")
+      .default(sql`now()`)
       .notNull()
       .$onUpdate(() => sql`now()`),
   },

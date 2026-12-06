@@ -40,6 +40,7 @@ export type LoginResult = z.infer<typeof loginResultSchema>;
  */
 export const adminProfileSchema = z.object({
   user_id: z.number().int().describe("用户 ID"),
+  avatar_file_id: z.number().int().nullable().optional(),
   parent_id: z.number().int().min(0).describe("上级用户 ID，0 表示超级管理员"),
   account: z.string().describe("登录账号"),
   nickname: z.string().describe("昵称"),

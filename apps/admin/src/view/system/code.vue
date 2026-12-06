@@ -2,7 +2,6 @@
   import type { CodeItem } from "@atoms/shared";
   import type { TableInstance } from "element-plus";
   import { fetchCodeList, updateCode } from "@/api/code";
-  import { formatTime } from "@/utils/date";
   import { usePerms } from "@/composables/usePerms";
   import { t } from "@/i18";
   defineOptions({ name: "systemCode" });
@@ -39,7 +38,7 @@
     },
     { label: t("备注"), prop: ({ row }) => row.description ?? t("未填写"), minWidth: 210 },
     { label: t("绑定菜单"), slot: "bind" },
-    { label: t("更新时间"), prop: ({ row }) => formatTime(row.updated_at) },
+    { label: t("更新时间"), prop: "updated_at", minWidth: 170 },
     {
       label: t("状态"),
       slot: "status",

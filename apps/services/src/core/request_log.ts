@@ -63,7 +63,7 @@ export function writeRequestLog(request: FastifyRequest, extra?: Record<string, 
   const record: Record<string, unknown> = { logType: LOG_TYPE, stage: "request", ...cached, ...extra };
 
   const rawBody = request.isMultipart() ? extractMultipartFields(request.body) : request.body;
-  if (rawBody !== undefined && rawBody !== null) {
+  if (request.routeOptions.url !== "/api/auth/password" && request.routeOptions.url !== "/api/storage/config" && rawBody !== undefined && rawBody !== null) {
     const { value, truncated } = sanitize(rawBody);
     record.body = value;
     if (truncated) record.bodyTruncated = true;

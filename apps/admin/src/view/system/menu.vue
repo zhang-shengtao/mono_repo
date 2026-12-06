@@ -199,12 +199,12 @@
 
   function codeOptionDisabled(item: CodeItem) {
     if (item.is_disabled) return true;
-    return item.bind_menu_id !== null && item.bind_menu_id !== form.menus_id;
+    return item.bind_menu_id !== null && item.bind_menu_id !== form.value.menus_id;
   }
 
   function codeTagText(item: CodeItem) {
     if (item.is_disabled) return t("已禁用");
-    if (item.bind_menu_id !== null) return item.bind_menu_id === form.menus_id ? t("当前绑定") : t("已绑定：{title}", { title: item.bind_menu_title ?? item.bind_menu_id });
+    if (item.bind_menu_id !== null) return item.bind_menu_id === form.value.menus_id ? t("当前绑定") : t("已绑定：{title}", { title: item.bind_menu_title ?? item.bind_menu_id });
     return t("可绑定");
   }
 
@@ -241,8 +241,8 @@
   }
 
   const parentTreeData = computed<ParentOption[]>(() => {
-    const excluded = subtreeIds(optionsTree.value, form.menus_id);
-    if (form.type === "button") return pageOptions(optionsTree.value, "", excluded);
+    const excluded = subtreeIds(optionsTree.value, form.value.menus_id);
+    if (form.value.type === "button") return pageOptions(optionsTree.value, "", excluded);
     return [{ value: 0, label: t("顶级菜单"), children: directoryOptions(optionsTree.value, excluded) }];
   });
 
@@ -286,7 +286,7 @@
 
   type MenuForm = ReturnType<typeof emptyForm>;
 
-  const form = reactive<MenuForm>(emptyForm());
+  const form = ref<MenuForm>(emptyForm());
   const formRef = useTemplateRef<FormInstance>("formRef");
   const dialogVisible = ref(false);
   const dialogTitle = ref("");
@@ -295,7 +295,7 @@
   const editingHasChildren = ref(false);
 
   const typeChoices = computed(() => {
-    const parent = form.parent_id ? findNode(optionsTree.value, form.parent_id) : undefined;
+    const parent = form.value.parent_id ? findNode(optionsTree.value, form.value.parent_id) : undefined;
     if (parent?.type === "page") return TYPE_OPTIONS.filter((item) => item.value === "button");
     return TYPE_OPTIONS;
   });
@@ -306,7 +306,7 @@
       sort: [{ required: true, message: t("请输入排序值"), trigger: "change" }],
     };
 
-    if (form.type !== "button") {
+    if (form.value.type !== "button") {
       result.path = [
         { required: true, message: t("请输入路由路径，如 /system/menu 或 https://example.com"), trigger: "blur" },
         { max: 500, message: t("路由路径不能超过500个字符"), trigger: "blur" },
@@ -315,8 +315,8 @@
         {
           validator: (_rule, value, callback) => {
             if (!value) return callback();
-            if (form.type === "directory" && isExternal(String(value))) return callback(new Error(t("目录不能使用外链，外链请建为页面")));
-            const conflict = hasPathConflict(optionsTree.value, normalizeMenuPath(String(value)), form.menus_id);
+            if (form.value.type === "directory" && isExternal(String(value))) return callback(new Error(t("目录不能使用外链，外链请建为页面")));
+            const conflict = hasPathConflict(optionsTree.value, normalizeMenuPath(String(value)), form.value.menus_id);
             if (conflict) return callback(new Error(t("路由路径已被「{title}」占用", { title: metaTitle(conflict) })));
             callback();
           },
@@ -324,7 +324,7 @@
         },
       ];
     }
-    if (form.type === "directory") {
+    if (form.value.type === "directory") {
       result.redirect = [
         {
           validator: (_rule, value, callback) => {
@@ -339,38 +339,38 @@
         },
       ];
     }
-    if (form.type === "button") {
+    if (form.value.type === "button") {
       result.permission = [{ required: true, message: t("按钮必须绑定权限码"), trigger: "change" }];
     }
     return result;
   });
 
   watch(
-    () => form.type,
+    () => form.value.type,
     (type) => {
-      if (type === "directory") form.permission = null;
-      const parent = form.parent_id ? findNode(optionsTree.value, form.parent_id) : undefined;
+      if (type === "directory") form.value.permission = null;
+      const parent = form.value.parent_id ? findNode(optionsTree.value, form.value.parent_id) : undefined;
       const expected = type === "button" ? "page" : "directory";
-      if (parent && parent.type !== expected) form.parent_id = 0;
+      if (parent && parent.type !== expected) form.value.parent_id = 0;
     },
   );
 
   watch(
-    () => form.parent_id,
+    () => form.value.parent_id,
     (value) => {
-      if (!value) form.parent_id = 0;
+      if (!value) form.value.parent_id = 0;
     },
   );
 
   function resetForm() {
-    Object.assign(form, emptyForm());
+    Object.assign(form.value, emptyForm());
     editingHasChildren.value = false;
   }
 
   async function openCreate(parent?: MenuNode) {
     resetForm();
-    form.parent_id = parent?.menus_id ?? 0;
-    form.type = parent ? (parent.type === "page" ? "button" : "page") : "directory";
+    form.value.parent_id = parent?.menus_id ?? 0;
+    form.value.type = parent ? (parent.type === "page" ? "button" : "page") : "directory";
     dialogTitle.value = parent ? t(parent.type === "page" ? "新增按钮 · {title}" : "新增子级 · {title}", { title: metaTitle(parent) }) : t("新增顶级菜单");
     dialogVisible.value = true;
     await Promise.all([loadOptions(), loadCodes(true)]);
@@ -379,7 +379,7 @@
   async function openEdit(row: MenuNode) {
     resetForm();
     dialogTitle.value = t("编辑{type}", { type: t(TYPE_LABEL[row.type]) });
-    Object.assign(form, {
+    Object.assign(form.value, {
       menus_id: row.menus_id,
       type: row.type,
       parent_id: row.parent_id,
@@ -402,22 +402,22 @@
   }
 
   function buildMeta(): MenuMeta {
-    const meta: MenuMeta = { ...form.metaExtras, title: form.title.trim() };
-    if (form.type === "button") return meta;
+    const meta: MenuMeta = { ...form.value.metaExtras, title: form.value.title.trim() };
+    if (form.value.type === "button") return meta;
 
-    meta.path = normalizeMenuPath(form.path);
+    meta.path = normalizeMenuPath(form.value.path);
 
-    if (form.type === "directory") {
-      if (form.redirect.trim()) meta.redirect = form.redirect.trim().replace(/\/{2,}/g, "/");
+    if (form.value.type === "directory") {
+      if (form.value.redirect.trim()) meta.redirect = form.value.redirect.trim().replace(/\/{2,}/g, "/");
       return meta;
     }
 
     if (isExternal(meta.path)) return meta;
 
-    meta.keepAlive = form.keepAlive;
-    meta.isScreen = form.isScreen;
-    meta.hidden = form.hidden;
-    meta.target = form.target;
+    meta.keepAlive = form.value.keepAlive;
+    meta.isScreen = form.value.isScreen;
+    meta.hidden = form.value.hidden;
+    meta.target = form.value.target;
     return meta;
   }
 
@@ -426,7 +426,7 @@
       ElMessage.warning(t("菜单选项还在加载，请稍后重试"));
       return;
     }
-    if (form.type === "button" && !form.parent_id) {
+    if (form.value.type === "button" && !form.value.parent_id) {
       ElMessage.warning(t("按钮必须挂在页面下，请选择上级页面"));
       return;
     }
@@ -435,19 +435,19 @@
     if (!valid) return;
 
     const body: MenuBody = {
-      type: form.type,
-      parent_id: form.parent_id,
+      type: form.value.type,
+      parent_id: form.value.parent_id,
       meta: buildMeta(),
-      permission: form.type === "directory" ? null : form.permission?.trim() || null,
-      sort: form.sort,
-      is_disabled: form.is_disabled,
+      permission: form.value.type === "directory" ? null : form.value.permission?.trim() || null,
+      sort: form.value.sort,
+      is_disabled: form.value.is_disabled,
     };
 
     submitting.value = true;
     try {
-      if (form.menus_id) await updateMenu({ ...body, menus_id: form.menus_id });
+      if (form.value.menus_id) await updateMenu({ ...body, menus_id: form.value.menus_id });
       else await createMenu(body);
-      ElMessage.success(t(form.menus_id ? "已保存" : "已创建"));
+      ElMessage.success(t(form.value.menus_id ? "已保存" : "已创建"));
       dialogVisible.value = false;
       await loadTree();
     } catch {

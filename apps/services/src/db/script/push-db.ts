@@ -4,6 +4,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 
+import { eq, isNull } from "drizzle-orm";
+import { files, storageConfigs } from "../files";
+import { connect, permanentUrl } from "../../modules/file/storage";
+
 const PUSH_LOCK_KEY = "drizzle:push";
 
 const databaseUrl = process.env.APP_DATABASE_URL;
@@ -27,6 +31,18 @@ try {
 
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
+  if (result.status === 0) {
+    while (true) {
+      const rows = await db.select({ id: files.id, key: files.object_key, config: storageConfigs })
+        .from(files).innerJoin(storageConfigs, eq(files.storage_config_id, storageConfigs.id))
+        .where(isNull(files.remote_url)).limit(100);
+      if (!rows.length) break;
+      for (const row of rows) {
+        const remote_url = permanentUrl(await connect(row.config).url(row.key));
+        await db.update(files).set({ remote_url }).where(eq(files.id, row.id));
+      }
+    }
+  }
 } finally {
   await lockClient.query("select pg_advisory_unlock(hashtext($1))", [PUSH_LOCK_KEY]).catch(() => {});
   lockClient.release();

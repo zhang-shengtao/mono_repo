@@ -86,6 +86,7 @@ function toProfile(user: AdminUser): AdminProfile {
   return {
     user_id: user.user_id,
     parent_id: user.parent_id,
+    avatar_file_id: user.avatar_file_id,
     account: user.account,
     nickname: user.nickname,
     status: user.status,

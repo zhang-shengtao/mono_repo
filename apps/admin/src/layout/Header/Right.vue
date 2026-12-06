@@ -61,7 +61,8 @@
       return;
     }
 
-    if (command === "setting" || command === "appearance") layoutData.isSettingOpen = true;
+    if (command === "profile") await router.push("/profile");
+    if (command === "appearance") layoutData.isSettingOpen = true;
     if (command !== "logout") return;
 
     try {
@@ -106,14 +107,15 @@
 
     <el-dropdown trigger="click" @command="onCommand">
       <button type="button" class="header-user">
-        <el-avatar :size="24" class="header-avatar">{{ avatarText }}</el-avatar>
+        <el-avatar :src="userStore.avatarUrl" :size="24" class="header-avatar">{{ avatarText }}</el-avatar>
         <span class="header-user-name">{{ layoutData.userInfo.nickname }}</span>
         <my-icon name="ArrowDown" :size="12" color="var(--app-text-3)" />
       </button>
 
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item command="setting">{{ t("系统设置") }}</el-dropdown-item>
+          <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+
           <el-dropdown-item command="appearance">{{ t("外观设置") }}</el-dropdown-item>
           <el-dropdown-item divided command="logout">{{ t("退出登录") }}</el-dropdown-item>
         </el-dropdown-menu>

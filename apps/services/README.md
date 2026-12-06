@@ -162,9 +162,6 @@ pnpm build                        # 只打后端（要求 packages/*/dist 已存
 dist/
 ├── package.json          # 真实 dependencies + start / prestart / db:* 脚本
 ├── drizzle.config.mjs    # 部署侧 drizzle-kit push 用的配置
-├── Dockerfile            # 容器镜像构建文件
-├── docker-compose.yml    # API + Redis 编排
-├── .dockerignore         # Docker 构建上下文排除规则
 ├── vendor/               # workspace 包的编译产物（npm 不认 workspace: 协议）
 │   ├── shared/           #   @atoms/shared → file:./vendor/shared
 │   └── logger/           #   @atoms/logger → file:./vendor/logger
@@ -204,14 +201,7 @@ npm start
 cd dist
 npm install --omit=dev            # 有 lockfile 时用 npm ci --omit=dev
 npm start                         # prestart：db:push + 权限码种子；然后 node --env-file-if-exists=.env server.js
-
-# C. 把整个 dist/ 拷到服务器，用 Docker Compose 部署
-docker compose up -d --build
 ```
-
-`pnpm build` 会把 `Dockerfile`、`docker-compose.yml` 和 `.dockerignore` 一并复制到
-`dist/`，因此服务器上进入该目录即可构建并启动容器。Dockerfile 使用 `npm install --omit=dev`，
-因为构建产物不包含 `package-lock.json`。
 
 部署要点：
 
@@ -220,7 +210,7 @@ docker compose up -d --build
   跟着 dist 装进去，部署侧才能跑 `db:push`。
 - **`prestart` 自动同步表结构**：`npm run db:push && npm run db:seed:permissions`，失败则服务不启动。
   `db:seed:admin` 故意不在自动流程里——它带 `onConflictDoUpdate(password)`，自动跑等于每次发版重置管理员密码。
-- **环境变量优先用平台注入**（systemd `EnvironmentFile=` / Docker `--env-file` / K8s Secret）。
+- **环境变量优先用平台注入**（例如 systemd `EnvironmentFile=`）。
   产物侧用的是 `--env-file-if-exists`，没有 `.env` 不会失败；要放文件就读**执行目录**下的 `dist/.env`。
 - `pnpm build` 每次清空 `dist/`（含手工装进去的 `node_modules`），所以一份 dist 对应一个版本，
   升级就是「整目录替换 + 重装依赖」。

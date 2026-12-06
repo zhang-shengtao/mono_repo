@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, serial, text } from "drizzle-orm/pg-core";
 import { adminUser } from "./admin_user";
+import { timestamp } from "./timestamp";
 
 export const roles = pgTable(
   "roles",
@@ -16,9 +17,11 @@ export const roles = pgTable(
     created_by: integer("created_by")
       .references(() => adminUser.user_id)
       .notNull(),
-    created_at: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
-    updated_at: timestamp("updated_at", { mode: "string" })
-      .defaultNow()
+    created_at: timestamp("created_at")
+      .default(sql`now()`)
+      .notNull(),
+    updated_at: timestamp("updated_at")
+      .default(sql`now()`)
       .notNull()
       .$onUpdate(() => sql`now()`),
   },

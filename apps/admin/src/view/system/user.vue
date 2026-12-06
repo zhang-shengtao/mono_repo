@@ -3,7 +3,6 @@
   import type { FormInstance, FormRules } from "element-plus";
   import { createUser, deleteUser, fetchUserList, fetchUserPermission, saveUserPermission, updateUser } from "@/api/user";
   import useUserStore from "@/pinia/user";
-  import { formatTime } from "@/utils/date";
   import { usePerms } from "@/composables/usePerms";
   import { t } from "@/i18";
 
@@ -37,7 +36,7 @@
     { label: t("角色"), slot: "roles" },
     { label: t("权限"), slot: "menus", align: "center" },
     { label: t("备注"), slot: "remark" },
-    { label: t("更新时间"), slot: "updated" },
+    { label: t("更新时间"), slot: "updated", minWidth: 170 },
     { label: t("操作"), slot: "action", width: 230 },
   ]);
 
@@ -581,7 +580,7 @@
       </template>
 
       <template #updated="{ row }">
-        <span class="time-text">{{ formatTime(row.updated_at) }}</span>
+        <span class="time-text">{{ row.updated_at }}</span>
       </template>
 
       <template #action="{ row }">

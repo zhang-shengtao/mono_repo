@@ -15,5 +15,6 @@
       "@/*": ["./src/*"]
     }
   },
+  "files": ["node_modules/vite-plugin-svg-icons/client.d.ts"],
   "include": ["src/**/*.ts", "src/**/*.vue", "plugin/**/*.ts", "vite.config.ts", "./*.d.ts"]
 }

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, varchar } from "drizzle-orm/pg-core";
+import { timestamp } from "./timestamp";
 
 export const code = pgTable(
   "code",
@@ -10,9 +11,11 @@ export const code = pgTable(
     bind_menu_id: integer("bind_menu_id"), // 绑定的菜单 ID
     is_disabled: boolean("is_disabled").notNull().default(false), // 是否禁用
     description: varchar("description", { length: 255 }), // 描述
-    created_at: timestamp("created_at", { mode: "string" }).defaultNow().notNull(), // 创建时间
-    updated_at: timestamp("updated_at", { mode: "string" })
-      .defaultNow()
+    created_at: timestamp("created_at")
+      .default(sql`now()`)
+      .notNull(), // 创建时间
+    updated_at: timestamp("updated_at")
+      .default(sql`now()`)
       .notNull()
       .$onUpdate(() => sql`now()`),
   },
