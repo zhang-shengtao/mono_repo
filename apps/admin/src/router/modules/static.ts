@@ -1,7 +1,11 @@
 import type { RouteRecordRaw } from "vue-router";
 
 export default [
-  { path: "/profile", component: () => import("@/layout/index.vue"), children: [{ path: "", name: "personalCenter", meta: { title: "个人中心" }, component: () => import("@/view/profile.vue") }] },
+  {
+    path: "/profile",
+    component: () => import("@/layout/index.vue"),
+    children: [{ path: "", name: "personalCenter", meta: { title: "个人中心" }, component: () => import("@/view/auth/profile.vue") }],
+  },
   {
     path: "/login",
     meta: { title: "登录", hidden: true },
